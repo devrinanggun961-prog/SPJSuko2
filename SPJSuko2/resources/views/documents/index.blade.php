@@ -1,0 +1,14 @@
+@extends('layouts.app')
+@section('title','Buat Dokumen')
+@section('content')
+<header class="topbar"><div class="brand"><div class="brand-mark">SPJ</div><div>SPJ BOK Puskesmas</div></div><div class="top-actions"><a class="btn btn-light" href="{{ route('dashboard') }}">Dashboard</a><span class="muted">{{ auth()->user()->name }}</span><form method="POST" action="{{ route('logout') }}">@csrf<button class="btn btn-light">Keluar</button></form></div></header>
+<main class="container"><div class="page-heading"><div><a class="back-link" href="{{ route('dashboard') }}">← Dashboard</a><h1>Pembuatan Dokumen</h1><p class="muted">Pilih jenis dokumen. Setiap surat dibuat dan dicetak secara terpisah.</p></div></div>
+<div class="doc-grid">
+@foreach(['surat-tugas'=>['Surat Perintah Tugas','Buat surat penugasan pegawai.','ST'],'sppd'=>['Surat Perjalanan Dinas (SPPD)','Buat dokumen SPPD secara mandiri.','SPD'],'laporan'=>['Laporan Perjalanan Dinas / SPJ','Buat laporan hasil perjalanan dinas.','LP'],'pyd'=>['Hasil PYD','Buat hasil PYD beserta rekap jumlah sasaran.','PYD']] as $key=>$item)
+<a class="doc-card" href="{{ route('dokumen.create',$key) }}"><span class="doc-icon">{{ $item[2] }}</span><div><h2>{{ $item[0] }}</h2><p>{{ $item[1] }}</p><strong>Buat dokumen →</strong></div></a>
+@endforeach
+</div>
+<section class="card" style="margin-top:25px"><div class="section-head"><div><h2>Dokumen Terakhir Dibuat</h2><p class="muted" style="font-size:13px">Pratinjau dapat dibuka kembali untuk dicetak.</p></div></div><div class="table-wrap"><table><thead><tr><th>Jenis</th><th>Nomor</th><th>Tanggal</th><th>Dibuat</th><th></th></tr></thead><tbody>@forelse($items as $item)<tr><td>{{ ['surat-tugas'=>'Surat Perintah Tugas','sppd'=>'SPPD','laporan'=>'Laporan Perjalanan Dinas','pyd'=>'Hasil PYD'][$item->jenis] }}</td><td>{{ $item->nomor ?: '—' }}</td><td>{{ $item->tanggal?->format('d-m-Y') }}</td><td>{{ $item->created_at->format('d-m-Y H:i') }}</td><td><a class="back-link" href="{{ route('dokumen.preview',$item) }}">Lihat / Cetak</a></td></tr>@empty<tr><td colspan="5" class="empty">Belum ada dokumen dibuat.</td></tr>@endforelse</tbody></table></div></section>
+</main>
+<style>.doc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.doc-card{display:flex;gap:17px;align-items:flex-start;background:#fff;border:1px solid #e5ebf3;border-radius:16px;padding:23px;text-decoration:none;color:#172033;box-shadow:0 5px 20px #1d355708}.doc-card:hover{border-color:#8bb8df;transform:translateY(-1px)}.doc-icon{width:54px;height:54px;border-radius:14px;background:#eaf3fb;color:#1769aa;display:grid;place-items:center;font-weight:800;font-size:13px;flex-shrink:0}.doc-card h2{font-size:17px;margin:2px 0 7px}.doc-card p{font-size:13px;color:#778398;margin:0 0 14px}.doc-card strong{font-size:13px;color:#1769aa}@media(max-width:700px){.doc-grid{grid-template-columns:1fr}}</style>
+@endsection

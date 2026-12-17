@@ -1,30 +1,125 @@
 <?php
-namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+namespace App\Http\Controllers;
 
+use App\Models\Kegiatan;
+use App\Models\Pegawai;
+use Illuminate\Http\Request;
+use Carbon\Carbon;
 
-class JadwalTugas extends Model
+class JadwalDinasController extends Controller
 {
-    protected $table = 'jadwal_tugas';
-
-    protected $fillable = [
-        'pegawai_id',
-        'tanggal',
-        'bertugas',
-    ];
-
-    protected function casts(): array
+    // Menampilkan kalender jadwal dinas
+    public function index(Request $request)
     {
-        return [
-            'tanggal' => 'date',
-            'bertugas' => 'boolean',
-        ];
+        $bulan = $request->query('bulan', now()->format('Y-m'));
+
+        try {
+            $awalBulan = Carbon::createFromFormat('Y-m', $bulan)->startOfMonth();
+        } catch (\Exception $e) {
+            $awalBulan = now()->startOfMonth();
+            $bulan = $awalBulan->format('Y-m');
+        }
+
+        $akhirBulan = $awalBulan->copy()->endOfMonth();
+
+        $pegawaiList = Pegawai::orderBy('nama')->get();
+
+        $kegiatanList = Kegiatan::with('pegawai')
+            ->whereBetween('tanggal', [
+                $awalBulan->toDateString(),
+                $akhirBulan->toDateString()
+            ])
+            ->orderBy('tanggal')
+            ->get();
+
+        $kegiatanPerTanggal = $kegiatanList->groupBy(function ($item) {
+            return $item->tanggal . '|' . $item->shift;
+        });
+
+        $jumlahHari = $awalBulan->daysInMonth;
+
+        $bulanSebelumnya = $awalBulan->copy()
+            ->subMonth()
+            ->format('Y-m');
+
+        $bulanBerikutnya = $awalBulan->copy()
+            ->addMonth()
+            ->format('Y-m');
+
+        return view('admin.jadwal-pegawai', compact(
+            'pegawaiList',
+            'kegiatanList',
+            'kegiatanPerTanggal',
+            'awalBulan',
+            'jumlahHari',
+            'bulan',
+            'bulanSebelumnya',
+            'bulanBerikutnya'
+        ));
     }
 
-    public function pegawai(): BelongsTo
+    // Menyimpan kegiatan baru
+    public function store(Request $request)
     {
-        return $this->belongsTo(Pegawai::class, 'pegawai_id');
+        $data = $request->validate([
+            'nama_kegiatan' => 'required|string|max:255',
+            'tanggal' => 'required|date',
+            'shift' => 'required|in:Pagi,Siang',
+            'lokasi' => 'nullable|string|max:255',
+            'maksud' => 'nullable|string',
+            'keterangan' => 'nullable|string',
+            'pegawai_ids' => 'required|array|min:1',
+            'pegawai_ids.*' => 'required|exists:pegawai,id',
+        ]);
+
+        $pegawaiIds = $data['pegawai_ids'];
+
+        unset($data['pegawai_ids']);
+
+        $kegiatan = Kegiatan::create($data);
+        $kegiatan->pegawai()->sync($pegawaiIds);
+
+        return redirect()->route('admin.jadwal-pegawai', [
+            'bulan' => substr($data['tanggal'], 0, 7)
+        ])->with('success', 'Jadwal dinas berhasil ditambahkan.');
+    }
+
+    // Memperbarui kegiatan
+    public function update(Request $request, Kegiatan $kegiatan)
+    {
+        $data = $request->validate([
+            'nama_kegiatan' => 'required|string|max:255',
+            'tanggal' => 'required|date',
+            'shift' => 'required|in:Pagi,Siang',
+            'lokasi' => 'nullable|string|max:255',
+            'maksud' => 'nullable|string',
+            'keterangan' => 'nullable|string',
+            'pegawai_ids' => 'required|array|min:1',
+            'pegawai_ids.*' => 'required|exists:pegawai,id',
+        ]);
+
+        $pegawaiIds = $data['pegawai_ids'];
+
+        unset($data['pegawai_ids']);
+
+        $kegiatan->update($data);
+        $kegiatan->pegawai()->sync($pegawaiIds);
+
+        return redirect()->route('admin.jadwal-pegawai', [
+            'bulan' => substr($data['tanggal'], 0, 7)
+        ])->with('success', 'Jadwal dinas berhasil diperbarui.');
+    }
+
+    // Menghapus kegiatan
+    public function destroy(Kegiatan $kegiatan)
+    {
+        $bulan = substr($kegiatan->tanggal, 0, 7);
+
+        $kegiatan->delete();
+
+        return redirect()->route('admin.jadwal-pegawai', [
+            'bulan' => $bulan
+        ])->with('success', 'Jadwal dinas berhasil dihapus.');
     }
 }

@@ -9,13 +9,9 @@ class Pegawai extends Model
 {
     protected $table = 'pegawai';
 
-    protected $fillable = [
-        'nama',
-        'nip',
-        'jabatan',
-    ];
+    protected $fillable = ['nama', 'nip', 'pangkat_golongan', 'jabatan'];
 
-    public function jadwalTugas(): HasMany
+    public function jadwal(): HasMany
     {
         return $this->hasMany(JadwalTugas::class, 'pegawai_id');
     }
