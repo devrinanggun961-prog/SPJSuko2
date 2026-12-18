@@ -9,6 +9,7 @@ use App\Http\Controllers\BokController;
 use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\JadwalDinasController;
 use App\Http\Controllers\DokumenController;
+use App\Models\Dokumen;
 
 // HALAMAN AWAL
 Route::get('/', function () {
@@ -72,14 +73,26 @@ Route::post('/login', function (Request $request) {
 Route::middleware(['auth'])->group(function () {
 
     Route::get('/admin', function () {
-        abort_unless(Auth::user()->role === 'admin', 403);
-        return view('admin.dashboard');
-    })->name('admin.dashboard');
+    abort_unless(Auth::user()->role === 'admin', 403);
 
-    Route::get('/admin/surat-tugas', function () {
-        abort_unless(Auth::user()->role === 'admin', 403);
-        return view('admin.surat-tugas');
-    })->name('admin.surat-tugas');
+    $totalDokumen = Dokumen::count();
+
+    $jumlahSuratTugas = Dokumen::where('jenis', 'surat-tugas')->count();
+
+    $jumlahSppd = Dokumen::where('jenis', 'sppd')->count();
+
+    $jumlahLaporan = Dokumen::where('jenis', 'laporan')->count();
+
+    $jumlahPyd = Dokumen::where('jenis', 'pyd')->count();
+
+    return view('admin.dashboard', compact(
+        'totalDokumen',
+        'jumlahSuratTugas',
+        'jumlahSppd',
+        'jumlahLaporan',
+        'jumlahPyd'
+    ));
+})->name('admin.dashboard');
 
     // JADWAL DINAS
     Route::get('/admin/jadwal-pegawai',
@@ -119,26 +132,51 @@ Route::middleware(['auth'])->group(function () {
         [PegawaiController::class, 'destroy']
     )->name('admin.data-pegawai.destroy');
 
-    // MENU ADMIN LAINNYA
+    
+    // ================= MENU ADMIN =================
+
+    // DOKUMENTASI KEGIATAN
+    Route::get('/admin/dokumentasi-kegiatan', function () {
+        abort_unless(Auth::user()->role === 'admin', 403);
+
+        return view('admin.dokumen-digital');
+    })->name('admin.dokumentasi-kegiatan');
+
+
+    // DATA DESA DAN SEKOLAH
+    Route::get('/admin/data-wilayah', function () {
+        abort_unless(Auth::user()->role === 'admin', 403);
+
+        return view('admin.data-wilayah');
+    })->name('admin.data-wilayah');
+
+
+    // MANAJEMEN AKUN
+    Route::get('/admin/manajemen-akun', function () {
+        abort_unless(Auth::user()->role === 'admin', 403);
+
+        return view('admin.manajemen-akun');
+    })->name('admin.manajemen-akun');
+
+
+    // ROUTE LAMA - DIPERTAHANKAN
     Route::get('/admin/dokumen-digital', function () {
         abort_unless(Auth::user()->role === 'admin', 403);
+
         return view('admin.dokumen-digital');
     })->name('admin.dokumen-digital');
 
     Route::get('/admin/monitoring', function () {
         abort_unless(Auth::user()->role === 'admin', 403);
+
         return view('admin.monitoring');
     })->name('admin.monitoring');
 
-    Route::get('/admin/data-wilayah', function () {
+    Route::get('/admin/surat-tugas', function () {
         abort_unless(Auth::user()->role === 'admin', 403);
-        return view('admin.data-wilayah');
-    })->name('admin.data-wilayah');
 
-    Route::get('/admin/manajemen-akun', function () {
-        abort_unless(Auth::user()->role === 'admin', 403);
-        return view('admin.manajemen-akun');
-    })->name('admin.manajemen-akun');
+        return view('admin.surat-tugas');
+    })->name('admin.surat-tugas');
 
     // DOKUMEN DIGITAL
     Route::get('/dokumen', [DokumenController::class, 'index'])
@@ -188,3 +226,31 @@ Route::post('/logout', function (Request $request) {
     return redirect()->route('login');
 
 })->middleware('auth')->name('logout');
+
+// Menampilkan surat tugas dari jadwal
+Route::get(
+    '/admin/jadwal-pegawai/{kegiatan}/surat-tugas',
+    [JadwalDinasController::class, 'suratTugas']
+)->name('admin.jadwal-pegawai.surat-tugas');
+
+// Pratinjau Surat dari jadwal
+Route::get('/admin/jadwal-pegawai/{kegiatan}/surat',
+    [JadwalDinasController::class, 'surat']
+)->name('admin.jadwal-pegawai.surat');
+
+// Unduh Surat dalam PDF
+Route::get('/admin/jadwal-pegawai/{kegiatan}/surat/unduh',
+    [JadwalDinasController::class, 'unduhSurat']
+)->name('admin.jadwal-pegawai.surat.download');
+
+// Pratinjau dokumen sesuai jenis keperluan
+Route::get(
+    '/admin/jadwal-pegawai/{kegiatan}/surat',
+    [JadwalDinasController::class, 'surat']
+)->name('admin.jadwal-pegawai.surat');
+
+// Unduh dokumen PDF
+Route::get(
+    '/admin/jadwal-pegawai/{kegiatan}/unduh',
+    [JadwalDinasController::class, 'unduhSurat']
+)->name('admin.jadwal-pegawai.unduh');

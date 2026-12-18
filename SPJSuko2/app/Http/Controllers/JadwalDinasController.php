@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Kegiatan;
 use App\Models\Pegawai;
+use App\Models\Dokumen;
+use App\Services\DokumenTemplateService;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 
@@ -70,59 +72,70 @@ class JadwalDinasController extends Controller
         ));
     }
 
-    // Menambahkan jadwal sekaligus menyimpan jenis keperluan dokumen
     public function store(Request $request)
-    {
-        $data = $request->validate([
-            'nama_kegiatan' => 'required|string|max:255',
-            'jenis_keperluan' => 'required|in:surat_tugas,perjalanan_dinas,hasil_pyd,laporan_hasil,kegiatan',
-            'tanggal' => 'required|date',
-            'shift' => 'required|in:Pagi,Siang',
-            'lokasi' => 'nullable|string|max:255',
-            'maksud' => 'nullable|string',
-            'keterangan' => 'nullable|string',
-            'status' => 'required|in:terjadwal,belum_lengkap,lengkap,dibatalkan',
-            'pegawai_ids' => 'required|array|min:1',
-            'pegawai_ids.*' => 'required|exists:pegawai,id',
-        ]);
+{
+    $data = $request->validate([
+        'nama_kegiatan' => 'required|string|max:255',
+        'jenis_keperluan' => 'required|in:surat_tugas,perjalanan_dinas,hasil_pyd,laporan_hasil,kegiatan',
+        'tanggal' => 'required|date',
+        'shift' => 'required|in:Pagi,Siang',
+        'lokasi' => 'required|string|max:255',
+        'maksud' => 'nullable|string',
+        'keterangan' => 'nullable|string',
+        'status' => 'required|in:terjadwal,belum_lengkap,lengkap,dibatalkan',
+        'pegawai_ids' => 'required|array|min:1',
+        'pegawai_ids.*' => 'required|exists:pegawai,id',
+    ]);
 
-        $pegawaiIds = $data['pegawai_ids'];
-        unset($data['pegawai_ids']);
+    $pegawaiIds = $data['pegawai_ids'];
 
-        $kegiatan = Kegiatan::create($data);
-        $kegiatan->pegawai()->sync($pegawaiIds);
+    unset($data['pegawai_ids']);
 
-        return redirect()->route('admin.jadwal-pegawai', [
-            'bulan' => Carbon::parse($data['tanggal'])->format('Y-m')
-        ])->with('success', 'Jadwal dan keperluan dokumen berhasil disimpan.');
-    }
+    // Simpan jadwal ke database
+    $kegiatan = Kegiatan::create($data);
 
-    // Memperbarui jadwal
+    // Simpan pegawai yang mengikuti kegiatan
+    $kegiatan->pegawai()->sync($pegawaiIds);
+
+    // Kembali ke kalender pada bulan jadwal dibuat
+    $bulan = Carbon::parse($kegiatan->tanggal)->format('Y-m');
+
+    return redirect()
+        ->route('admin.jadwal-pegawai', ['bulan' => $bulan])
+        ->with('success', 'Jadwal kegiatan berhasil ditambahkan.');
+}
+
     public function update(Request $request, Kegiatan $kegiatan)
-    {
-        $data = $request->validate([
-            'nama_kegiatan' => 'required|string|max:255',
-            'jenis_keperluan' => 'required|in:surat_tugas,perjalanan_dinas,hasil_pyd,laporan_hasil,kegiatan',
-            'tanggal' => 'required|date',
-            'shift' => 'required|in:Pagi,Siang',
-            'lokasi' => 'nullable|string|max:255',
-            'maksud' => 'nullable|string',
-            'keterangan' => 'nullable|string',
-            'status' => 'required|in:terjadwal,belum_lengkap,lengkap,dibatalkan',
-            'pegawai_ids' => 'required|array|min:1',
-            'pegawai_ids.*' => 'required|exists:pegawai,id',
-        ]);
+{
+    $data = $request->validate([
+        'nama_kegiatan' => 'required|string|max:255',
+        'jenis_keperluan' => 'required|in:surat_tugas,perjalanan_dinas,hasil_pyd,laporan_hasil,kegiatan',
+        'tanggal' => 'required|date',
+        'shift' => 'required|in:Pagi,Siang',
+        'lokasi' => 'required|string|max:255',
+        'maksud' => 'nullable|string',
+        'keterangan' => 'nullable|string',
+        'status' => 'required|in:terjadwal,belum_lengkap,lengkap,dibatalkan',
+        'pegawai_ids' => 'required|array|min:1',
+        'pegawai_ids.*' => 'required|exists:pegawai,id',
+    ]);
 
-        $pegawaiIds = $data['pegawai_ids'];
-        unset($data['pegawai_ids']);
+    $pegawaiIds = $data['pegawai_ids'];
 
-        $kegiatan->update($data);
-        $kegiatan->pegawai()->sync($pegawaiIds);
+    unset($data['pegawai_ids']);
 
-        return redirect()->route('admin.jadwal-pegawai', [
-            'bulan' => Carbon::parse($data['tanggal'])->format('Y-m')
-        ])->with('success', 'Jadwal berhasil diperbarui.');
-    }
+    // Perbarui data jadwal
+    $kegiatan->update($data);
+
+    // Perbarui pegawai yang mengikuti kegiatan
+    $kegiatan->pegawai()->sync($pegawaiIds);
+
+    $bulan = Carbon::parse($kegiatan->tanggal)->format('Y-m');
+
+    return redirect()
+        ->route('admin.jadwal-pegawai', ['bulan' => $bulan])
+        ->with('success', 'Jadwal kegiatan berhasil diperbarui.');
+}
 
     // Menghapus jadwal
     public function destroy(Kegiatan $kegiatan)
@@ -136,4 +149,57 @@ class JadwalDinasController extends Controller
             'bulan' => $bulan
         ])->with('success', 'Jadwal berhasil dihapus.');
     }
+    // Menampilkan surat tugas berdasarkan jadwal
+public function suratTugas(Kegiatan $kegiatan)
+{
+    $kegiatan->load('pegawai');
+
+    return view('documents.surat-tugas', [
+        'kegiatan' => $kegiatan,
+        'tanggalSurat' => now(),
+    ]);
 }
+public function surat(Kegiatan $kegiatan)
+{
+    $kegiatan->load('pegawai');
+
+    $logoPemkab = public_path('images/wonosobo.png');
+    $logoPuskesmas = public_path('images/pkm.png');
+
+    return view('admin.surat-tugas-preview', [
+        'kegiatan' => $kegiatan,
+        'logoPemkab' => file_exists($logoPemkab)
+            ? 'data:image/png;base64,' . base64_encode(file_get_contents($logoPemkab))
+            : null,
+        'logoPuskesmas' => file_exists($logoPuskesmas)
+            ? 'data:image/png;base64,' . base64_encode(file_get_contents($logoPuskesmas))
+            : null,
+    ]);
+}
+
+public function unduhSurat(Kegiatan $kegiatan)
+{
+    $kegiatan->load('pegawai');
+
+    $logoPemkab = public_path('images/wonosobo.png');
+    $logoPuskesmas = public_path('images/pkm.png');
+
+    $data = [
+        'kegiatan' => $kegiatan,
+        'logoPemkab' => file_exists($logoPemkab)
+            ? 'data:image/png;base64,' . base64_encode(file_get_contents($logoPemkab))
+            : null,
+        'logoPuskesmas' => file_exists($logoPuskesmas)
+            ? 'data:image/png;base64,' . base64_encode(file_get_contents($logoPuskesmas))
+            : null,
+    ];
+
+    $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView(
+        'admin.surat-tugas-preview',
+        $data
+    )->setPaper('a4', 'portrait');
+
+    return $pdf->download('Surat-Tugas-' . $kegiatan->id . '.pdf');
+}
+}
+

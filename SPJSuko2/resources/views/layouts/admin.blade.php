@@ -401,82 +401,82 @@ body.sidebar-collapsed .main {
     </button>
 
     <!-- SIDEBAR -->
-    <aside class="sidebar">
+<aside class="sidebar">
 
-        <div class="logo-container">
-            <img src="{{ asset('images/wonosobo.png') }}" alt="Logo Wonosobo">
-            <img src="{{ asset('images/pkm.png') }}" alt="Logo Puskesmas">
-        </div>
+    <!-- LOGO -->
+    <div class="logo-container">
+        <img src="{{ asset('images/wonosobo.png') }}"
+             alt="Logo Wonosobo">
 
-        <div class="brand">
-            <h2>SPJ PUSKESMAS</h2>
-            <p>Sukoharjo 2</p>
-        </div>
+        <img src="{{ asset('images/pkm.png') }}"
+             alt="Logo Puskesmas">
+    </div>
 
-        <div class="menu-title">Menu Utama</div>
+    <!-- BRAND -->
+    <div class="brand">
+        <h2>SPJ PUSKESMAS</h2>
+        <p>Sukoharjo 2</p>
+    </div>
 
-        <nav class="menu">
+        
+<div class="menu-title">Menu Utama</div>
 
-            <a href="{{ route('admin.dashboard') }}"
-               class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-                <span class="menu-icon">🏠</span>
-                Dashboard
-            </a>
+<nav class="menu">
 
-            <a href="{{ route('admin.surat-tugas') }}"
-               class="{{ request()->routeIs('admin.surat-tugas') ? 'active' : '' }}">
-                <span class="menu-icon">📄</span>
-                Surat Perintah Tugas
-            </a>
+    {{-- 1. DASHBOARD --}}
+    <a href="{{ route('admin.dashboard') }}"
+       class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+        <span class="menu-icon">🏠</span>
+        Dashboard
+    </a>
 
-            <a href="{{ route('admin.jadwal-pegawai') }}"
-               class="{{ request()->routeIs('admin.jadwal-pegawai') ? 'active' : '' }}">
-                <span class="menu-icon">📅</span>
-                Jadwal Pegawai
-            </a>
+    {{-- 2. DATA PEGAWAI --}}
+    <a href="{{ route('admin.data-pegawai') }}"
+       class="{{ request()->routeIs('admin.data-pegawai*') ? 'active' : '' }}">
+        <span class="menu-icon">👥</span>
+        Data Pegawai
+    </a>
 
-            <a href="{{ route('admin.data-pegawai') }}"
-               class="{{ request()->routeIs('admin.data-pegawai') ? 'active' : '' }}">
-                <span class="menu-icon">👥</span>
-                Data Pegawai
-            </a>
+    {{-- 3. JADWAL PEGAWAI --}}
+    <a href="{{ route('admin.jadwal-pegawai') }}"
+       class="{{ request()->routeIs('admin.jadwal-pegawai*') ? 'active' : '' }}">
+        <span class="menu-icon">📅</span>
+        Jadwal Pegawai
+    </a>
 
-            <a href="{{ route('admin.dokumen-digital') }}"
-               class="{{ request()->routeIs('admin.dokumen-digital') ? 'active' : '' }}">
-                <span class="menu-icon">📁</span>
-                Dokumen Digital
-            </a>
+    {{-- 4. DOKUMENTASI KEGIATAN --}}
+    <a href="{{ route('admin.dokumentasi-kegiatan') }}"
+       class="{{ request()->routeIs('admin.dokumentasi-kegiatan*') ? 'active' : '' }}">
+        <span class="menu-icon">📁</span>
+        Dokumentasi Kegiatan
+    </a>
 
-            <a href="{{ route('admin.monitoring') }}"
-               class="{{ request()->routeIs('admin.monitoring') ? 'active' : '' }}">
-                <span class="menu-icon">📊</span>
-                Monitoring Kegiatan
-            </a>
+    {{-- 5. DATA DESA DAN SEKOLAH --}}
+    <a href="{{ route('admin.data-wilayah') }}"
+       class="{{ request()->routeIs('admin.data-wilayah*') ? 'active' : '' }}">
+        <span class="menu-icon">🏫</span>
+        Data Desa dan Sekolah
+    </a>
 
-            <a href="{{ route('admin.data-wilayah') }}"
-               class="{{ request()->routeIs('admin.data-wilayah') ? 'active' : '' }}">
-                <span class="menu-icon">🏫</span>
-                Data Desa dan Sekolah
-            </a>
+</nav>
 
-        </nav>
+{{-- PENGATURAN --}}
+<div class="menu-title">Pengaturan</div>
 
-        <div class="menu-title">Pengaturan</div>
+<nav class="menu">
 
-        <nav class="menu">
+    {{-- 6. MANAJEMEN AKUN --}}
+    <a href="{{ route('admin.manajemen-akun') }}"
+       class="{{ request()->routeIs('admin.manajemen-akun*') ? 'active' : '' }}">
+        <span class="menu-icon">👤</span>
+        Manajemen Akun
+    </a>
 
-            <a href="{{ route('admin.manajemen-akun') }}"
-               class="{{ request()->routeIs('admin.manajemen-akun') ? 'active' : '' }}">
-                <span class="menu-icon">👤</span>
-                Manajemen Akun
-            </a>
+</nav>
+</aside>
 
-        </nav>
-
-    </aside>
-
-    <!-- KONTEN UTAMA -->
-    <main class="main">
+<!-- KONTEN UTAMA -->
+<main class="main">
 
         <header class="topbar">
 
