@@ -1,4 +1,3 @@
-
 @extends('layouts.admin')
 
 @section('title', 'Jadwal Pegawai')
@@ -7,6 +6,8 @@
 @section('content')
 
 @php
+    use Carbon\Carbon;
+
     $namaBulan = [
         1 => 'Januari', 2 => 'Februari', 3 => 'Maret',
         4 => 'April', 5 => 'Mei', 6 => 'Juni',
@@ -14,23 +15,69 @@
         10 => 'Oktober', 11 => 'November', 12 => 'Desember'
     ];
 
+    $namaHari = [
+        'Minggu', 'Senin', 'Selasa', 'Rabu',
+        'Kamis', 'Jumat', 'Sabtu'
+    ];
+
     $awalBulan = $awalBulan ?? now()->startOfMonth();
-    $jumlahHari = $jumlahHari ?? $awalBulan->daysInMonth;
+    $jumlahHari = $awalBulan->daysInMonth;
+    $bulan = $awalBulan->format('Y-m');
+
     $pegawaiList = $pegawaiList ?? collect();
     $kegiatanPerTanggal = $kegiatanPerTanggal ?? collect();
 
-    $bulanSebelumnya = $bulanSebelumnya ?? $awalBulan->copy()->subMonth()->format('Y-m');
-    $bulanBerikutnya = $bulanBerikutnya ?? $awalBulan->copy()->addMonth()->format('Y-m');
+    $bulanSebelumnya = $awalBulan->copy()->subMonth()->format('Y-m');
+    $bulanBerikutnya = $awalBulan->copy()->addMonth()->format('Y-m');
 
-    $tanggalSekarang = now();
-    $bulanPrev = $awalBulan->copy()->subMonth();
-    $bulanNext = $awalBulan->copy()->addMonth();
+    /*
+    |--------------------------------------------------------------------------
+    | HARI LIBUR NASIONAL DAN CUTI BERSAMA INDONESIA 2026
+    |--------------------------------------------------------------------------
+    */
+
+    $tanggalMerah = [
+        '2026-01-01' => 'Libur Nasional - Tahun Baru Masehi',
+        '2026-01-16' => 'Libur Nasional - Isra Mikraj',
+
+        '2026-02-16' => 'Cuti Bersama - Tahun Baru Imlek',
+        '2026-02-17' => 'Libur Nasional - Tahun Baru Imlek',
+
+        '2026-03-18' => 'Cuti Bersama - Hari Suci Nyepi',
+        '2026-03-19' => 'Libur Nasional - Hari Suci Nyepi',
+        '2026-03-20' => 'Cuti Bersama - Idulfitri',
+        '2026-03-21' => 'Libur Nasional - Idulfitri',
+        '2026-03-22' => 'Libur Nasional - Idulfitri',
+        '2026-03-23' => 'Cuti Bersama - Idulfitri',
+        '2026-03-24' => 'Cuti Bersama - Idulfitri',
+
+        '2026-04-03' => 'Libur Nasional - Wafat Yesus Kristus',
+        '2026-04-05' => 'Libur Nasional - Paskah',
+
+        '2026-05-01' => 'Libur Nasional - Hari Buruh',
+        '2026-05-14' => 'Libur Nasional - Kenaikan Yesus Kristus',
+        '2026-05-15' => 'Cuti Bersama - Kenaikan Yesus Kristus',
+        '2026-05-27' => 'Libur Nasional - Iduladha',
+        '2026-05-28' => 'Cuti Bersama - Iduladha',
+        '2026-05-31' => 'Libur Nasional - Hari Raya Waisak',
+
+        '2026-06-01' => 'Libur Nasional - Hari Lahir Pancasila',
+        '2026-06-16' => 'Libur Nasional - Tahun Baru Islam',
+
+        '2026-08-17' => 'Libur Nasional - Hari Kemerdekaan RI',
+        '2026-08-25' => 'Libur Nasional - Maulid Nabi Muhammad',
+
+        '2026-12-24' => 'Cuti Bersama - Hari Natal',
+        '2026-12-25' => 'Libur Nasional - Hari Natal',
+    ];
+
+    $editKegiatan = $editKegiatan ?? null;
 @endphp
 
+
 <style>
-    .jadwal-container {
-        color: #263238;
-        padding: 5px 0;
+    .jadwal-wrapper {
+        width: 100%;
     }
 
     .jadwal-header {
@@ -38,336 +85,331 @@
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
-        gap: 15px;
-        margin-bottom: 22px;
+        gap: 12px;
+        margin-bottom: 20px;
     }
 
     .jadwal-header h2 {
-        margin: 0 0 6px;
         color: #123b64;
         font-size: 23px;
+        margin: 0 0 5px;
     }
 
     .jadwal-header p {
-        margin: 0;
         color: #7b8490;
         font-size: 13px;
+        margin: 0;
     }
 
     .jadwal-card {
         background: white;
-        padding: 21px;
-        border-radius: 13px;
-        box-shadow: 0 3px 12px rgba(0,0,0,.045);
+        border: 1px solid #e8edf2;
+        border-radius: 12px;
+        padding: 20px;
         margin-bottom: 20px;
-        border: 1px solid #edf0f4;
+        box-shadow: 0 3px 12px rgba(0,0,0,.04);
     }
 
-    .btn-primary-jadwal {
+    .btn-jadwal {
         border: none;
         background: #1e5b91;
         color: white;
-        padding: 11px 17px;
-        border-radius: 8px;
+        padding: 10px 16px;
+        border-radius: 7px;
         cursor: pointer;
         font-size: 13px;
         font-weight: 600;
     }
 
-    .btn-primary-jadwal:hover {
+    .btn-jadwal:hover {
         background: #164570;
     }
 
-    .card-heading {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-        margin-bottom: 17px;
+    .alert-jadwal {
+        padding: 12px 15px;
+        border-radius: 7px;
+        margin-bottom: 15px;
+        font-size: 13px;
     }
 
-    .card-heading h3 {
-        margin: 0;
+    .alert-success {
+        color: #166534;
+        background: #dcfce7;
+    }
+
+    .alert-danger {
+        color: #991b1b;
+        background: #fee2e2;
+    }
+
+    /* PILIH BULAN */
+
+    .filter-bulan {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+    .filter-bulan form {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .filter-bulan input {
+        border: 1px solid #dce3eb;
+        border-radius: 7px;
+        padding: 9px 11px;
         color: #123b64;
-        font-size: 17px;
+        font-size: 13px;
+    }
+
+    .btn-navigasi {
+        display: inline-block;
+        text-decoration: none;
+        background: #edf3f8;
+        color: #24547e;
+        border-radius: 7px;
+        padding: 9px 12px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .btn-navigasi:hover {
+        background: #dce9f5;
+    }
+
+    .judul-bulan {
+        color: #123b64;
+        font-weight: 700;
+        font-size: 20px;
     }
 
     /* LEGENDA */
 
-    .legend {
+    .legenda {
         display: flex;
         flex-wrap: wrap;
-        gap: 17px;
-        margin-top: 17px;
-    }
-
-    .legend-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 12px;
-        color: #536171;
-    }
-
-    .legend-color {
-        width: 17px;
-        height: 17px;
-        border-radius: 5px;
-    }
-
-    /* NAVIGASI KALENDER MINI */
-
-    .calendar-navigation {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
         gap: 15px;
-        flex-wrap: wrap;
-        margin-bottom: 20px;
+        margin-bottom: 17px;
     }
 
-    .calendar-navigation strong {
-        font-size: 20px;
-        color: #123b64;
-        text-align: center;
-    }
-
-    .mini-calendar-wrapper {
+    .legenda-item {
         display: flex;
-        align-items: flex-start;
-        gap: 12px;
-    }
-
-    .mini-calendar {
-        width: 175px;
-        padding: 10px;
-        background: #f8fafc;
-        border: 1px solid #e5eaf0;
-        border-radius: 10px;
-    }
-
-    .mini-calendar-title {
-        display: flex;
-        justify-content: space-between;
         align-items: center;
-        margin-bottom: 8px;
-        color: #123b64;
+        gap: 7px;
+        color: #596779;
         font-size: 12px;
-        font-weight: 700;
     }
 
-    .mini-calendar-title a {
-        color: #1e5b91;
-        text-decoration: none;
-        font-size: 11px;
-    }
-
-    .mini-calendar table {
-        width: 100%;
-        table-layout: fixed;
-        border-collapse: separate;
-        border-spacing: 3px;
-    }
-
-    .mini-calendar th {
-        color: #8390a0;
-        font-size: 9px;
-        font-weight: 600;
-        padding: 2px 0;
-    }
-
-    .mini-calendar td {
-        height: 19px;
-        padding: 0;
-        text-align: center;
-        font-size: 10px;
+    .legenda-warna {
+        width: 16px;
+        height: 16px;
         border-radius: 4px;
-        background: white;
-        color: #425466;
     }
 
-    .mini-calendar td.empty {
-        background: transparent;
-    }
+    /* TABEL */
 
-    .mini-calendar td.today {
-        background: #2563eb;
-        color: white;
-        font-weight: bold;
-    }
-
-    .mini-calendar td.selected {
-        background: #dbeafe;
-        color: #1d4ed8;
-        font-weight: bold;
-        outline: 1px solid #60a5fa;
-    }
-
-    .mini-calendar td.today.selected {
-        background: #2563eb;
-        color: white;
-        outline: 2px solid #93c5fd;
-    }
-
-    .mini-calendar td.other-month {
-        color: #cbd5e1;
-    }
-
-    /* TABEL UTAMA */
-
-    .calendar-scroll {
+    .table-scroll {
         width: 100%;
         overflow: auto;
-        border: 1px solid #e5eaf0;
+        border: 1px solid #dfe6ed;
         border-radius: 9px;
     }
 
     .calendar-table {
+        width: 100%;
+        min-width: 1250px;
         border-collapse: separate;
         border-spacing: 0;
-        min-width: 1150px;
-        width: 100%;
-        font-size: 12px;
+        font-size: 11px;
     }
 
     .calendar-table th,
     .calendar-table td {
-        border-right: 1px solid #e5eaf0;
-        border-bottom: 1px solid #e5eaf0;
-        padding: 7px;
+        border-right: 1px solid #e0e6ed;
+        border-bottom: 1px solid #e0e6ed;
+        padding: 7px 5px;
         text-align: center;
     }
 
     .calendar-table thead th {
         background: #123b64;
         color: white;
-        height: 38px;
         position: sticky;
         top: 0;
         z-index: 3;
     }
 
     .calendar-table thead tr:nth-child(2) th {
-        background: #31577f;
-        font-size: 11px;
+        background: #24547e;
     }
 
-    .calendar-table tbody th {
-        min-width: 185px;
-        text-align: left;
-        background: #f8fafc;
+    .calendar-table thead tr:nth-child(3) th {
+        background: #416789;
+        font-size: 10px;
+    }
+
+    .calendar-table th.col-no {
+        position: sticky;
+        left: 0;
+        z-index: 7;
+        min-width: 45px;
+        width: 45px;
+    }
+
+    .calendar-table th.col-nama {
+        position: sticky;
+        left: 45px;
+        z-index: 7;
+        min-width: 190px;
+        width: 190px;
+    }
+
+    .calendar-table td.col-no {
         position: sticky;
         left: 0;
         z-index: 2;
+        width: 45px;
+        min-width: 45px;
+        background: #f8fafc;
+        color: #123b64;
+        font-weight: 700;
+    }
+
+    .calendar-table th.col-nama-body {
+        position: sticky;
+        left: 45px;
+        z-index: 2;
+        min-width: 190px;
+        text-align: left;
+        background: #f8fafc;
         padding: 10px;
     }
 
-    .calendar-table thead th:first-child {
-        position: sticky;
-        left: 0;
-        z-index: 5;
-        min-width: 185px;
-    }
-
-    .calendar-table td {
-        min-width: 62px;
-        height: 70px;
-        vertical-align: middle;
-        cursor: pointer;
-        transition: .2s;
-    }
-
-    .calendar-table tbody td:hover {
-        outline: 2px solid #2563eb;
-        outline-offset: -2px;
-    }
-
     .nama-pegawai {
-        font-weight: 700;
-        color: #263b50;
         display: block;
+        font-size: 12px;
+        color: #263b50;
+        font-weight: 700;
         margin-bottom: 7px;
     }
 
-    .btn-pegawai {
+    .btn-tambah-pegawai {
         border: none;
-        background: #e6eff8;
+        background: #e5eff8;
         color: #24547e;
-        border-radius: 5px;
         padding: 5px 8px;
+        border-radius: 5px;
         font-size: 10px;
         cursor: pointer;
     }
 
-    .btn-pegawai:hover {
-        background: #cfe0f1;
+    .calendar-table td.jadwal-cell {
+        min-width: 64px;
+        height: 66px;
+        cursor: pointer;
+        vertical-align: middle;
+        background: #f1f3f5;
+        color: #87919d;
     }
 
-    /* WARNA STATUS */
-
-    .kosong {
-        background: #f1f3f5 !important;
-        color: #a0a7af;
+    .calendar-table td.jadwal-cell:hover {
+        outline: 2px solid #2563eb;
+        outline-offset: -2px;
     }
 
-    .terjadwal {
+    /* TANGGAL MERAH */
+
+    .calendar-table th.tanggal-merah {
+        background: #b91c1c !important;
+        color: white;
+    }
+
+    .calendar-table th.tanggal-merah-sub {
+        background: #dc2626 !important;
+        color: white;
+    }
+
+    .calendar-table td.hari-libur {
+        background: #fee2e2 !important;
+        color: #991b1b;
+    }
+
+    .keterangan-libur {
+        display: block;
+        font-size: 9px;
+        font-weight: 700;
+        color: #991b1b;
+        margin-top: 3px;
+    }
+
+    /* STATUS JADWAL */
+
+    .jadwal-cell.terjadwal {
         background: #3b82f6 !important;
-        color: white;
+        color: white !important;
     }
 
-    .belum-lengkap {
+    .jadwal-cell.belum-lengkap {
         background: #facc15 !important;
-        color: #513d00;
+        color: #513d00 !important;
     }
 
-    .lengkap {
+    .jadwal-cell.lengkap {
         background: #22c55e !important;
-        color: white;
+        color: white !important;
     }
 
-    .dibatalkan {
+    .jadwal-cell.dibatalkan {
         background: #ef4444 !important;
-        color: white;
+        color: white !important;
     }
 
     .nama-kegiatan {
         display: block;
         font-size: 10px;
         font-weight: 700;
-        margin-bottom: 4px;
         overflow-wrap: anywhere;
+        margin-bottom: 4px;
     }
 
     .event-actions {
         display: flex;
         justify-content: center;
-        align-items: center;
         gap: 4px;
-        margin-top: 5px;
-    }
-
-    .event-actions button {
-        border: none;
-        background: rgba(255,255,255,.9);
-        color: #263238;
-        border-radius: 4px;
-        padding: 3px 5px;
-        font-size: 10px;
-        cursor: pointer;
     }
 
     .event-actions form {
         margin: 0;
     }
 
-    .event-actions button:hover {
-        background: white;
+    .event-actions button {
+        border: 0;
+        background: rgba(255,255,255,.9);
+        border-radius: 4px;
+        padding: 3px 5px;
+        cursor: pointer;
+        font-size: 10px;
     }
 
-    .shift-label {
-        font-size: 10px;
-        color: #6b7280;
+    .empty-message {
+        padding: 25px;
+        color: #84909d;
+        text-align: center;
+    }
+
+    .lokasi-lainnya {
+        display: none;
+        margin-top: 10px;
+    }
+
+    .lokasi-lainnya.tampil {
+        display: block;
     }
 
     /* MODAL */
@@ -376,7 +418,7 @@
         display: none;
         position: fixed;
         inset: 0;
-        background: rgba(15, 23, 42, .55);
+        background: rgba(15,23,42,.58);
         z-index: 5000;
         align-items: center;
         justify-content: center;
@@ -388,98 +430,95 @@
     }
 
     .modal-box {
-        background: white;
         width: 100%;
         max-width: 600px;
         max-height: 90vh;
         overflow-y: auto;
-        border-radius: 13px;
+        background: white;
+        border-radius: 12px;
         box-shadow: 0 15px 40px rgba(0,0,0,.2);
     }
 
     .modal-header {
-        background: #123b64;
-        color: white;
-        padding: 17px 21px;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        border-radius: 13px 13px 0 0;
+        padding: 16px 20px;
+        color: white;
+        background: #123b64;
     }
 
     .modal-header h3 {
-        margin: 0;
         font-size: 17px;
+        margin: 0;
     }
 
     .modal-close {
-        background: transparent;
-        color: white;
+        background: none;
         border: none;
+        color: white;
         font-size: 25px;
         cursor: pointer;
     }
 
     .modal-body {
-        padding: 22px;
+        padding: 20px;
     }
 
     .form-group {
-        margin-bottom: 16px;
+        margin-bottom: 15px;
     }
 
-    .form-group > label {
+    .form-group label {
         display: block;
-        margin-bottom: 7px;
+        margin-bottom: 6px;
+        color: #34465a;
         font-size: 13px;
         font-weight: 600;
-        color: #34465a;
     }
 
     .form-control {
         width: 100%;
+        box-sizing: border-box;
         padding: 10px 12px;
         border: 1px solid #dce2e9;
         border-radius: 7px;
-        outline: none;
         font-size: 13px;
+        outline: none;
         background: white;
-        box-sizing: border-box;
     }
 
     .form-control:focus {
         border-color: #2563eb;
-        box-shadow: 0 0 0 3px rgba(37,99,235,.08);
     }
 
     .form-row {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 13px;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
     }
 
     .pegawai-options {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: 1fr 1fr;
         gap: 8px;
-        max-height: 180px;
+        max-height: 170px;
         overflow-y: auto;
         padding: 10px;
         border: 1px solid #e2e8f0;
-        border-radius: 8px;
+        border-radius: 7px;
     }
 
     .pegawai-option {
-        display: flex;
+        display: flex !important;
         align-items: center;
         gap: 7px;
-        font-size: 12px;
-        font-weight: normal !important;
         padding: 7px;
-        border-radius: 5px;
         background: #f8fafc;
+        border-radius: 5px;
+        font-weight: 400 !important;
         cursor: pointer;
-        margin: 0 !important;
+        margin: 0;
     }
 
     .pegawai-option input {
@@ -490,75 +529,37 @@
         display: flex;
         justify-content: flex-end;
         gap: 9px;
-        padding: 15px 22px;
+        padding: 15px 20px;
         border-top: 1px solid #edf0f4;
     }
 
-    .btn-batal {
+    .btn-batal,
+    .btn-simpan {
         padding: 10px 16px;
-        background: #edf0f4;
-        color: #475569;
         border: none;
         border-radius: 7px;
         cursor: pointer;
+    }
+
+    .btn-batal {
+        background: #edf0f4;
+        color: #475569;
     }
 
     .btn-simpan {
-        padding: 10px 17px;
         background: #1e5b91;
         color: white;
-        border: none;
-        border-radius: 7px;
-        cursor: pointer;
     }
 
-    .info-bantuan {
-        color: #8290a0;
+    .catatan {
+        margin-top: 13px;
+        color: #7b8490;
         font-size: 11px;
-        margin-top: 5px;
-    }
-
-    .empty-message {
-        padding: 30px;
-        color: #84909d;
-        text-align: center;
-    }
-
-    .alert-jadwal {
-        padding: 12px 15px;
-        margin-bottom: 16px;
-        border-radius: 7px;
-        font-size: 13px;
-    }
-
-    .alert-success {
-        background: #dcfce7;
-        color: #166534;
-    }
-
-    .alert-danger {
-        background: #fee2e2;
-        color: #991b1b;
-    }
-
-    @media(max-width: 700px) {
-        .calendar-navigation {
-            justify-content: center;
-        }
-
-        .mini-calendar-wrapper {
-            width: 100%;
-            justify-content: center;
-        }
-
-        .mini-calendar {
-            width: 145px;
-        }
     }
 
     @media(max-width: 600px) {
         .jadwal-card {
-            padding: 13px;
+            padding: 12px;
         }
 
         .form-row,
@@ -568,7 +569,8 @@
     }
 </style>
 
-<div class="jadwal-container">
+
+<div class="jadwal-wrapper">
 
     @if(session('success'))
         <div class="alert-jadwal alert-success">
@@ -579,7 +581,7 @@
     @if($errors->any())
         <div class="alert-jadwal alert-danger">
             <strong>Terjadi kesalahan:</strong>
-            <ul style="margin:7px 0 0 18px;">
+            <ul>
                 @foreach($errors->all() as $error)
                     <li>{{ $error }}</li>
                 @endforeach
@@ -587,220 +589,170 @@
         </div>
     @endif
 
-    <!-- HEADER -->
-    <div class="jadwal-header">
-        <div>
-            <h2>📅 Jadwal Dinas Pegawai</h2>
-            <p>Kelola jadwal kegiatan, dinas luar, dan surat tugas pegawai.</p>
-        </div>
 
-        <button type="button" class="btn-primary-jadwal" onclick="bukaTambah()">
-            + Tambah Jadwal
-        </button>
+    {{-- HEADER --}}
+    <div class="jadwal-header">
     </div>
 
-    <!-- LEGENDA -->
+
     <div class="jadwal-card">
-        <div class="card-heading">
-            <h3>🎨 Keterangan Warna Jadwal</h3>
+
+        {{-- PILIH BULAN DAN TAHUN --}}
+        <div class="filter-bulan">
+
+            <a class="btn-navigasi"
+               href="{{ route('admin.jadwal-pegawai', ['bulan' => $bulanSebelumnya]) }}">
+                ‹ Bulan Sebelumnya
+            </a>
+
+            <div class="judul-bulan">
+                {{ $namaBulan[$awalBulan->month] }}
+                {{ $awalBulan->year }}
+            </div>
+
+            <a class="btn-navigasi"
+               href="{{ route('admin.jadwal-pegawai', ['bulan' => $bulanBerikutnya]) }}">
+                Bulan Berikutnya ›
+            </a>
+
+            <form method="GET"
+                  action="{{ route('admin.jadwal-pegawai') }}">
+
+                <input type="month"
+                       name="bulan"
+                       value="{{ $bulan }}"
+                       required>
+
+                <button type="submit" class="btn-jadwal">
+                    Tampilkan
+                </button>
+            </form>
+
         </div>
 
-        <div class="legend">
-            <div class="legend-item">
-                <span class="legend-color" style="background:#f1f3f5"></span>
+
+        {{-- LEGENDA --}}
+        <div class="legenda">
+
+            <div class="legenda-item">
+                <span class="legenda-warna" style="background:#fee2e2"></span>
+                Libur nasional / cuti bersama
+            </div>
+
+            <div class="legenda-item">
+                <span class="legenda-warna" style="background:#f1f3f5"></span>
                 Belum ada jadwal
             </div>
 
-            <div class="legend-item">
-                <span class="legend-color" style="background:#3b82f6"></span>
+            <div class="legenda-item">
+                <span class="legenda-warna" style="background:#3b82f6"></span>
                 Ada kegiatan
             </div>
 
-            <div class="legend-item">
-                <span class="legend-color" style="background:#facc15"></span>
+            <div class="legenda-item">
+                <span class="legenda-warna" style="background:#facc15"></span>
                 SPJ belum lengkap
             </div>
 
-            <div class="legend-item">
-                <span class="legend-color" style="background:#22c55e"></span>
+            <div class="legenda-item">
+                <span class="legenda-warna" style="background:#22c55e"></span>
                 SPJ lengkap
             </div>
 
-            <div class="legend-item">
-                <span class="legend-color" style="background:#ef4444"></span>
+            <div class="legenda-item">
+                <span class="legenda-warna" style="background:#ef4444"></span>
                 Dibatalkan
             </div>
-        </div>
-    </div>
-
-    <!-- KALENDER -->
-    <div class="jadwal-card">
-
-        <div class="card-heading">
-            <h3>🗓️ Kalender Jadwal Bulanan</h3>
-            <span class="shift-label">Klik kotak untuk menambah jadwal</span>
-        </div>
-
-        <!-- NAVIGASI BULAN DENGAN KALENDER MINI -->
-        <div class="calendar-navigation">
-
-            <!-- BULAN SEBELUMNYA -->
-            <div class="mini-calendar-wrapper">
-
-                <div class="mini-calendar">
-
-                    <div class="mini-calendar-title">
-                        <span>{{ $namaBulan[$bulanPrev->month] }} {{ $bulanPrev->year }}</span>
-
-                        <a href="{{ route('admin.jadwal-pegawai', ['bulan' => $bulanSebelumnya]) }}">
-                            ←
-                        </a>
-                    </div>
-
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Min</th>
-                                <th>Sen</th>
-                                <th>Sel</th>
-                                <th>Rab</th>
-                                <th>Kam</th>
-                                <th>Jum</th>
-                                <th>Sab</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            @php
-                                $hariAwalPrev = $bulanPrev->copy()->startOfMonth()->dayOfWeek;
-                                $jumlahHariPrev = $bulanPrev->daysInMonth;
-                                $hariPrev = 1;
-                            @endphp
-
-                            @for($baris = 0; $baris < 6; $baris++)
-                                @if($hariPrev <= $jumlahHariPrev)
-                                    <tr>
-                                        @for($kolom = 0; $kolom < 7; $kolom++)
-                                            @if(($baris == 0 && $kolom < $hariAwalPrev) || $hariPrev > $jumlahHariPrev)
-                                                <td class="empty"></td>
-                                            @else
-                                                @php
-                                                    $isTodayPrev =
-                                                        $tanggalSekarang->day == $hariPrev &&
-                                                        $tanggalSekarang->month == $bulanPrev->month &&
-                                                        $tanggalSekarang->year == $bulanPrev->year;
-                                                @endphp
-
-                                                <td class="{{ $isTodayPrev ? 'today' : '' }}">
-                                                    {{ $hariPrev }}
-                                                </td>
-
-                                                @php $hariPrev++; @endphp
-                                            @endif
-                                        @endfor
-                                    </tr>
-                                @endif
-                            @endfor
-                        </tbody>
-                    </table>
-
-                </div>
-
-            </div>
-
-            <!-- BULAN UTAMA -->
-            <strong>
-                {{ $namaBulan[$awalBulan->month] }}
-                {{ $awalBulan->year }}
-            </strong>
-
-            <!-- BULAN BERIKUTNYA -->
-            <div class="mini-calendar-wrapper">
-
-                <div class="mini-calendar">
-
-                    <div class="mini-calendar-title">
-                        <span>{{ $namaBulan[$bulanNext->month] }} {{ $bulanNext->year }}</span>
-
-                        <a href="{{ route('admin.jadwal-pegawai', ['bulan' => $bulanBerikutnya]) }}">
-                            →
-                        </a>
-                    </div>
-
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Min</th>
-                                <th>Sen</th>
-                                <th>Sel</th>
-                                <th>Rab</th>
-                                <th>Kam</th>
-                                <th>Jum</th>
-                                <th>Sab</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            @php
-                                $hariAwalNext = $bulanNext->copy()->startOfMonth()->dayOfWeek;
-                                $jumlahHariNext = $bulanNext->daysInMonth;
-                                $hariNext = 1;
-                            @endphp
-
-                            @for($baris = 0; $baris < 6; $baris++)
-                                @if($hariNext <= $jumlahHariNext)
-                                    <tr>
-                                        @for($kolom = 0; $kolom < 7; $kolom++)
-                                            @if(($baris == 0 && $kolom < $hariAwalNext) || $hariNext > $jumlahHariNext)
-                                                <td class="empty"></td>
-                                            @else
-                                                @php
-                                                    $isTodayNext =
-                                                        $tanggalSekarang->day == $hariNext &&
-                                                        $tanggalSekarang->month == $bulanNext->month &&
-                                                        $tanggalSekarang->year == $bulanNext->year;
-                                                @endphp
-
-                                                <td class="{{ $isTodayNext ? 'today' : '' }}">
-                                                    {{ $hariNext }}
-                                                </td>
-
-                                                @php $hariNext++; @endphp
-                                            @endif
-                                        @endfor
-                                    </tr>
-                                @endif
-                            @endfor
-                        </tbody>
-                    </table>
-
-                </div>
-
-            </div>
 
         </div>
 
-        <!-- TABEL JADWAL UTAMA -->
-        <div class="calendar-scroll">
+
+        {{-- SATU KALENDER YANG MENYATU DENGAN TABEL --}}
+        <div class="table-scroll">
 
             <table class="calendar-table">
 
                 <thead>
-                    <tr>
-                        <th rowspan="2">Nama Pegawai</th>
 
-                        @for($tanggal = 1; $tanggal <= $jumlahHari; $tanggal++)
-                            <th colspan="2">{{ $tanggal }}</th>
+                    {{-- BARIS NAMA HARI --}}
+                    <tr>
+                        <th rowspan="3" class="col-no">No.</th>
+                        <th rowspan="3" class="col-nama">Nama Pegawai</th>
+
+                        @for($hari = 1; $hari <= $jumlahHari; $hari++)
+
+                            @php
+                                $tanggalObj = $awalBulan->copy()->day($hari);
+                                $tanggalKey = $tanggalObj->format('Y-m-d');
+                                $isLibur = isset($tanggalMerah[$tanggalKey]);
+                            @endphp
+
+                            <th colspan="2"
+                                class="{{ $isLibur ? 'tanggal-merah' : '' }}"
+                                title="{{ $tanggalMerah[$tanggalKey] ?? '' }}">
+
+                                {{ $namaHari[$tanggalObj->dayOfWeek] }}
+
+                            </th>
+
                         @endfor
                     </tr>
 
+
+                    {{-- BARIS ANGKA TANGGAL --}}
                     <tr>
-                        @for($tanggal = 1; $tanggal <= $jumlahHari; $tanggal++)
-                            <th>Pagi</th>
-                            <th>Siang</th>
+
+                        @for($hari = 1; $hari <= $jumlahHari; $hari++)
+
+                            @php
+                                $tanggalObj = $awalBulan->copy()->day($hari);
+                                $tanggalKey = $tanggalObj->format('Y-m-d');
+                                $isLibur = isset($tanggalMerah[$tanggalKey]);
+                            @endphp
+
+                            <th colspan="2"
+                                class="{{ $isLibur ? 'tanggal-merah' : '' }}"
+                                title="{{ $tanggalMerah[$tanggalKey] ?? '' }}">
+
+                                {{ $hari }}
+
+                                @if($isLibur)
+                                    <span style="display:block;font-size:9px;font-weight:400;">
+                                        {{ str_contains($tanggalMerah[$tanggalKey], 'Cuti Bersama') ? 'Cuti Bersama' : 'Libur' }}
+                                    </span>
+                                @endif
+
+                            </th>
+
                         @endfor
+
                     </tr>
+
+
+                    {{-- BARIS SHIFT --}}
+                    <tr>
+
+                        @for($hari = 1; $hari <= $jumlahHari; $hari++)
+
+                            @php
+                                $tanggalObj = $awalBulan->copy()->day($hari);
+                                $isLibur = isset($tanggalMerah[$tanggalObj->format('Y-m-d')]);
+                            @endphp
+
+                            <th class="{{ $isLibur ? 'tanggal-merah-sub' : '' }}">
+                                Pagi
+                            </th>
+
+                            <th class="{{ $isLibur ? 'tanggal-merah-sub' : '' }}">
+                                Siang
+                            </th>
+
+                        @endfor
+
+                    </tr>
+
                 </thead>
+
 
                 <tbody>
 
@@ -808,25 +760,31 @@
 
                         <tr>
 
-                            <th>
+                            {{-- NOMOR --}}
+                            <td class="col-no">
+                                {{ $loop->iteration }}
+                            </td>
+
+
+                            {{-- NAMA --}}
+                            <th class="col-nama-body">
+
                                 <span class="nama-pegawai">
                                     {{ $pegawai->nama }}
                                 </span>
 
-                                <button type="button"
-                                        class="btn-pegawai"
-                                        onclick="bukaTambahPegawai({{ $pegawai->id }})">
-                                    + Tambah Jadwal
-                                </button>
                             </th>
 
-                            @for($tanggal = 1; $tanggal <= $jumlahHari; $tanggal++)
+
+                            {{-- TANGGAL DAN SHIFT --}}
+                            @for($hari = 1; $hari <= $jumlahHari; $hari++)
 
                                 @php
-                                    $tanggalLengkap = $awalBulan->copy()
-                                        ->day($tanggal)
-                                        ->toDateString();
+                                    $tanggalObj = $awalBulan->copy()->day($hari);
+                                    $tanggalLengkap = $tanggalObj->format('Y-m-d');
+                                    $namaLibur = $tanggalMerah[$tanggalLengkap] ?? null;
                                 @endphp
+
 
                                 @foreach(['Pagi', 'Siang'] as $shift)
 
@@ -837,28 +795,46 @@
                                                 return $kegiatan->pegawai->contains('id', $pegawai->id);
                                             });
 
-                                        $kelasWarna = 'kosong';
+                                        $kelasWarna = $namaLibur ? 'hari-libur' : '';
 
                                         if ($daftarKegiatan->isNotEmpty()) {
                                             $kelasWarna = 'terjadwal';
 
                                             if ($daftarKegiatan->contains('status', 'dibatalkan')) {
                                                 $kelasWarna = 'dibatalkan';
+
                                             } elseif ($daftarKegiatan->contains('status', 'belum_lengkap')) {
                                                 $kelasWarna = 'belum-lengkap';
-                                            } elseif ($daftarKegiatan->every(fn($k) => $k->status === 'lengkap')) {
+
+                                            } elseif ($daftarKegiatan->every(function ($kegiatan) {
+                                                return $kegiatan->status === 'lengkap';
+                                            })) {
                                                 $kelasWarna = 'lengkap';
                                             }
                                         }
                                     @endphp
 
-                                    <td class="{{ $kelasWarna }}"
-                                        onclick="bukaTambahSel('{{ $tanggalLengkap }}', '{{ $shift }}', {{ $pegawai->id }})"
-                                        title="Klik untuk menambah jadwal">
+
+                                    <td class="jadwal-cell {{ $kelasWarna }}"
+                                        title="{{ $namaLibur ?? 'Klik untuk menambah jadwal' }}"
+                                        onclick="bukaTambahSel(
+                                            '{{ $tanggalLengkap }}',
+                                            '{{ $shift }}',
+                                            {{ $pegawai->id }}
+                                        )">
 
                                         @if($daftarKegiatan->isEmpty())
-                                            +
+
+                                            @if($namaLibur)
+                                                <span style="font-size:10px;font-weight:700;">
+                                                    LIBUR
+                                                </span>
+                                            @else
+                                                +
+                                            @endif
+
                                         @else
+
                                             @foreach($daftarKegiatan as $kegiatan)
 
                                                 <span class="nama-kegiatan">
@@ -868,25 +844,26 @@
                                                 <div class="event-actions">
 
                                                     <button type="button"
-                                                        onclick="event.stopPropagation(); bukaEdit(this)"
-                                                        data-kegiatan="{{ json_encode([
-                                                            'id' => $kegiatan->id,
-                                                            'nama_kegiatan' => $kegiatan->nama_kegiatan,
-                                                            'tanggal' => \Carbon\Carbon::parse($kegiatan->tanggal)->format('Y-m-d'),
-                                                            'shift' => $kegiatan->shift,
-                                                            'lokasi' => $kegiatan->lokasi,
-                                                            'maksud' => $kegiatan->maksud,
-                                                            'keterangan' => $kegiatan->keterangan,
-                                                            'status' => $kegiatan->status,
-                                                            'pegawai_ids' => $kegiatan->pegawai->pluck('id')->values()
-                                                        ], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) }}">
+                                                            onclick="event.stopPropagation(); bukaEdit(this)"
+                                                            data-kegiatan="{{ json_encode([
+                                                                'id' => $kegiatan->id,
+                                                                'nama_kegiatan' => $kegiatan->nama_kegiatan,
+                                                                'jenis_keperluan' => $kegiatan->jenis_keperluan ?? 'surat_tugas',
+                                                                'tanggal' => Carbon::parse($kegiatan->tanggal)->format('Y-m-d'),
+                                                                'shift' => $kegiatan->shift,
+                                                                'lokasi' => $kegiatan->lokasi,
+                                                                'maksud' => $kegiatan->maksud,
+                                                                'keterangan' => $kegiatan->keterangan,
+                                                                'status' => $kegiatan->status,
+                                                                'pegawai_ids' => $kegiatan->pegawai->pluck('id')->values()
+                                                            ], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) }}">
                                                         ✏️
                                                     </button>
 
                                                     <form method="POST"
-                                                        action="{{ route('admin.jadwal-pegawai.destroy', $kegiatan->id) }}"
-                                                        onsubmit="event.stopPropagation(); return confirm('Yakin ingin menghapus jadwal ini?')"
-                                                        onclick="event.stopPropagation()">
+                                                          action="{{ route('admin.jadwal-pegawai.destroy', $kegiatan->id) }}"
+                                                          onclick="event.stopPropagation()"
+                                                          onsubmit="return confirm('Yakin ingin menghapus jadwal ini?')">
 
                                                         @csrf
                                                         @method('DELETE')
@@ -898,6 +875,7 @@
                                                 </div>
 
                                             @endforeach
+
                                         @endif
 
                                     </td>
@@ -911,10 +889,10 @@
                     @empty
 
                         <tr>
-                            <td colspan="{{ 1 + ($jumlahHari * 2) }}">
+                            <td colspan="{{ 2 + ($jumlahHari * 2) }}">
                                 <div class="empty-message">
                                     Belum ada data pegawai.
-                                    Silakan tambahkan pegawai melalui menu Data Pegawai.
+                                    Tambahkan pegawai melalui menu Data Pegawai.
                                 </div>
                             </td>
                         </tr>
@@ -927,17 +905,19 @@
 
         </div>
 
-        <p class="info-bantuan">
-            💡 Pegawai pada kalender diambil langsung dari database Data Pegawai.
-            Klik tanda + untuk menambahkan kegiatan.
-        </p>
+        <div class="catatan">
+            * Tanggal merah menandakan libur nasional atau cuti bersama.
+            Sabtu dan Minggu tidak otomatis diberi warna merah.
+            Daftar tanggal merah yang dimasukkan saat ini adalah untuk tahun 2026.
+        </div>
 
     </div>
 
 </div>
 
 
-<!-- MODAL TAMBAH / EDIT -->
+
+{{-- MODAL TAMBAH / EDIT --}}
 
 <div class="modal-overlay" id="modalJadwal">
 
@@ -946,7 +926,9 @@
         <div class="modal-header">
             <h3 id="judulModal">Tambah Jadwal Dinas</h3>
 
-            <button type="button" class="modal-close" onclick="tutupModal()">
+            <button type="button"
+                    class="modal-close"
+                    onclick="tutupModal()">
                 &times;
             </button>
         </div>
@@ -957,10 +939,29 @@
 
             @csrf
 
-            <input type="hidden" name="_method" id="formMethod" value="POST">
+            <input type="hidden"
+                   name="_method"
+                   id="formMethod"
+                   value="POST">
 
             <div class="modal-body">
 
+                {{-- PILIH JENIS SURAT --}}
+                <div class="form-group">
+                    <label>Jenis Surat / Keperluan *</label>
+
+                    <select name="jenis_keperluan"
+                            id="jenis_keperluan"
+                            class="form-control"
+                            required>
+
+                        <option value="surat_tugas">Surat Tugas</option>
+                        <option value="perjalanan_dinas">Surat Perjalanan Dinas</option>
+
+                    </select>
+                </div>
+
+                {{-- NAMA KEGIATAN --}}
                 <div class="form-group">
                     <label>Nama Kegiatan / Dinas *</label>
 
@@ -968,10 +969,11 @@
                            name="nama_kegiatan"
                            id="nama_kegiatan"
                            class="form-control"
-                           placeholder="Contoh: Dinas Luar, Rapat Koordinasi"
+                           placeholder="Contoh: Penyuluhan Kesehatan"
                            required>
                 </div>
 
+                {{-- TANGGAL DAN SHIFT --}}
                 <div class="form-row">
 
                     <div class="form-group">
@@ -985,26 +987,120 @@
                     </div>
 
                     <div class="form-group">
-                        <label>Waktu Tugas *</label>
+                        <label>Shift *</label>
 
-                        <select name="shift" id="shift" class="form-control" required>
+                        <select name="shift"
+                                id="shift"
+                                class="form-control"
+                                required>
+
                             <option value="Pagi">Pagi</option>
                             <option value="Siang">Siang</option>
+
                         </select>
                     </div>
 
                 </div>
 
+                {{-- PILIH LOKASI --}}
                 <div class="form-group">
-                    <label>Lokasi / Tujuan Dinas</label>
+                    <label>Lokasi / Tujuan Dinas *</label>
 
-                    <input type="text"
+                    <select id="lokasi_pilihan"
+                            class="form-control"
+                            required
+                            onchange="ubahLokasi()">
+
+                        <option value="">-- Pilih Desa / Sekolah --</option>
+
+                        <optgroup label="DESA">
+                            <option value="Desa Tlogo">Desa Tlogo</option>
+                            <option value="Desa Pucungwetan">Desa Pucungwetan</option>
+                            <option value="Desa Pulus">Desa Pulus</option>
+                            <option value="Desa Kalibening">Desa Kalibening</option>
+                            <option value="Desa Garunglor">Desa Garunglor</option>
+                            <option value="Desa Kajeksan">Desa Kajeksan</option>
+                            <option value="Desa Kupangan">Desa Kupangan</option>
+                        </optgroup>
+
+                        <optgroup label="SEKOLAH DASAR">
+                            <option value="SDN 01 Tlogo">SDN 01 Tlogo</option>
+                            <option value="SDN 02 Tlogo">SDN 02 Tlogo</option>
+                            <option value="SDN 03 Tlogo">SDN 03 Tlogo</option>
+                            <option value="SDN 01 Pucungwetan">SDN 01 Pucungwetan</option>
+                            <option value="SDN 02 Pucungwetan">SDN 02 Pucungwetan</option>
+                            <option value="SDN Pulus">SDN Pulus</option>
+                            <option value="SDN 01 Kalibening">SDN 01 Kalibening</option>
+                            <option value="SDN 02 Kalibening">SDN 02 Kalibening</option>
+                            <option value="SDN 01 Garunglor">SDN 01 Garunglor</option>
+                            <option value="SDN 02 Garunglor">SDN 02 Garunglor</option>
+                            <option value="SDN Kajeksan">SDN Kajeksan</option>
+                            <option value="SDN Kupangan">SDN Kupangan</option>
+                        </optgroup>
+
+                        <optgroup label="SMP / MADRASAH">
+                            <option value="SMP N 3 Sukoharjo">SMP N 3 Sukoharjo</option>
+                            <option value="SMP N 4 Satu Atap Sukoharjo">SMP N 4 Satu Atap Sukoharjo</option>
+                            <option value="MTs Al Fikri Sukoharjo">MTs Al Fikri Sukoharjo</option>
+                            <option value="MA Andalusia">MA Andalusia</option>
+                        </optgroup>
+
+                        <optgroup label="TAMAN KANAK-KANAK">
+                            <option value="TK Melati Kupangan">TK Melati Kupangan</option>
+                            <option value="TK Kalibening 2">TK Kalibening 2</option>
+                            <option value="TK Pertiwi 1 Tlogo">TK Pertiwi 1 Tlogo</option>
+                            <option value="TK Pertiwi 2 Tlogo">TK Pertiwi 2 Tlogo</option>
+                            <option value="TK Pertiwi 3 Tlogo">TK Pertiwi 3 Tlogo</option>
+                            <option value="TK Tunas Harapan Kalibening">TK Tunas Harapan Kalibening</option>
+                            <option value="TK Setyarini Pucungwetan">TK Setyarini Pucungwetan</option>
+                            <option value="TK Setiabudi Kajeksan">TK Setiabudi Kajeksan</option>
+                            <option value="TK Garunglor 1">TK Garunglor 1</option>
+                            <option value="TK Garunglor 2">TK Garunglor 2</option>
+                            <option value="TK Pertiwi Pulus">TK Pertiwi Pulus</option>
+                        </optgroup>
+
+                        <optgroup label="RA / PAUD">
+                            <option value="RA Masyitoh Kalibening">RA Masyitoh Kalibening</option>
+                            <option value="RA Masyitoh Banaran">RA Masyitoh Banaran</option>
+                            <option value="PAUD Melati Kupangan">PAUD Melati Kupangan</option>
+                            <option value="PAUD Tunas Bangsa Tlogo">PAUD Tunas Bangsa Tlogo</option>
+                            <option value="PAUD Mentari Pucungwetan">PAUD Mentari Pucungwetan</option>
+                            <option value="PAUD Setiabudi Kajeksan">PAUD Setiabudi Kajeksan</option>
+                            <option value="PAUD Pelangiku">PAUD Pelangiku</option>
+                        </optgroup>
+
+                        <optgroup label="KELOMPOK BERMAIN">
+                            <option value="KB Mutiara Laut Kalibening">KB Mutiara Laut Kalibening</option>
+                            <option value="KB Tunas Harapan Kalibening">KB Tunas Harapan Kalibening</option>
+                        </optgroup>
+
+                        <option value="__lainnya__">Lainnya (Isi Sendiri)</option>
+
+                    </select>
+
+                    {{-- INPUT LOKASI LAINNYA --}}
+                    <div class="lokasi-lainnya" id="lokasiLainnya">
+
+                        <label style="margin-top:10px;">
+                            Ketik Lokasi / Tujuan Dinas *
+                        </label>
+
+                        <input type="text"
+                               id="lokasi_manual"
+                               class="form-control"
+                               placeholder="Contoh: Kabupaten Wonosobo">
+
+                    </div>
+
+                    {{-- NILAI LOKASI YANG DIKIRIM KE CONTROLLER --}}
+                    <input type="hidden"
                            name="lokasi"
                            id="lokasi"
-                           class="form-control"
-                           placeholder="Masukkan lokasi atau tujuan dinas">
+                           required>
+
                 </div>
 
+                {{-- MAKSUD --}}
                 <div class="form-group">
                     <label>Maksud / Keperluan</label>
 
@@ -1012,19 +1108,21 @@
                               id="maksud"
                               class="form-control"
                               rows="2"
-                              placeholder="Tuliskan maksud perjalanan dinas"></textarea>
+                              placeholder="Tuliskan maksud dan tujuan kegiatan"></textarea>
                 </div>
 
+                {{-- KETERANGAN --}}
                 <div class="form-group">
-                    <label>Nomor Surat Tugas / Keterangan</label>
+                    <label>Keterangan / Nomor Surat</label>
 
                     <textarea name="keterangan"
                               id="keterangan"
                               class="form-control"
                               rows="2"
-                              placeholder="Nomor surat tugas atau keterangan lainnya"></textarea>
+                              placeholder="Masukkan nomor surat atau keterangan lainnya"></textarea>
                 </div>
 
+                {{-- PEGAWAI --}}
                 <div class="form-group">
                     <label>Pilih Pegawai yang Bertugas *</label>
 
@@ -1045,21 +1143,21 @@
                         @endforeach
 
                     </div>
-
-                    <div class="info-bantuan">
-                        Pilih satu atau beberapa pegawai.
-                        Daftar ini mengikuti Data Pegawai.
-                    </div>
                 </div>
 
+                {{-- STATUS --}}
                 <div class="form-group">
-                    <label>Status / Warna Jadwal</label>
+                    <label>Status Jadwal</label>
 
-                    <select name="status" id="status" class="form-control" required>
+                    <select name="status"
+                            id="status"
+                            class="form-control">
+
                         <option value="terjadwal">🔵 Ada Kegiatan</option>
                         <option value="belum_lengkap">🟡 SPJ Belum Lengkap</option>
                         <option value="lengkap">🟢 SPJ Lengkap</option>
                         <option value="dibatalkan">🔴 Dibatalkan</option>
+
                     </select>
                 </div>
 
@@ -1067,11 +1165,14 @@
 
             <div class="modal-footer">
 
-                <button type="button" class="btn-batal" onclick="tutupModal()">
+                <button type="button"
+                        class="btn-batal"
+                        onclick="tutupModal()">
                     Batal
                 </button>
 
-                <button type="submit" class="btn-simpan">
+                <button type="submit"
+                        class="btn-simpan">
                     Simpan Jadwal
                 </button>
 
@@ -1085,135 +1186,195 @@
 
 
 <script>
-    const modalJadwal = document.getElementById('modalJadwal');
-    const formJadwal = document.getElementById('formJadwal');
+    
+const modalJadwal = document.getElementById('modalJadwal');
+const formJadwal = document.getElementById('formJadwal');
 
-    const urlStore = @json(route('admin.jadwal-pegawai.store'));
-    const urlUpdate = @json(url('/admin/jadwal-pegawai'));
+const urlStore = @json(route('admin.jadwal-pegawai.store'));
+const urlUpdate = @json(url('/admin/jadwal-pegawai'));
 
-    // BUKA MODAL TAMBAH
-    function bukaTambah() {
+const pilihanLokasi = document.getElementById('lokasi_pilihan');
+const lokasiManual = document.getElementById('lokasi_manual');
+const lokasiTersembunyi = document.getElementById('lokasi');
+const kotakLokasiLainnya = document.getElementById('lokasiLainnya');
 
-        formJadwal.reset();
 
-        formJadwal.action = urlStore;
+function ubahLokasi() {
+    const pilihan = pilihanLokasi.value;
 
-        document.getElementById('formMethod').value = 'POST';
+    if (pilihan === '__lainnya__') {
+        kotakLokasiLainnya.classList.add('tampil');
+        lokasiManual.required = true;
+        lokasiTersembunyi.value = lokasiManual.value;
+    } else {
+        kotakLokasiLainnya.classList.remove('tampil');
+        lokasiManual.required = false;
+        lokasiManual.value = '';
+        lokasiTersembunyi.value = pilihan;
+    }
+}
 
-        document.getElementById('judulModal').innerText =
-            'Tambah Jadwal Dinas';
 
-        document.getElementById('status').value = 'terjadwal';
+// Sinkronkan input lokasi manual
+lokasiManual.addEventListener('input', function() {
+    if (pilihanLokasi.value === '__lainnya__') {
+        lokasiTersembunyi.value = this.value.trim();
+    }
+});
 
-        modalJadwal.classList.add('show');
+
+// Reset formulir untuk jadwal baru
+function bukaTambah() {
+    formJadwal.reset();
+
+    formJadwal.action = urlStore;
+
+    document.getElementById('formMethod').value = 'POST';
+    document.getElementById('judulModal').innerText = 'Tambah Jadwal Dinas';
+
+    pilihanLokasi.value = '';
+    lokasiManual.value = '';
+    lokasiTersembunyi.value = '';
+
+    kotakLokasiLainnya.classList.remove('tampil');
+    lokasiManual.required = false;
+
+    document.getElementById('status').value = 'terjadwal';
+    document.getElementById('jenis_keperluan').value = 'surat_tugas';
+
+    modalJadwal.classList.add('show');
+}
+
+
+// Tambah dari kotak kalender
+function bukaTambahSel(tanggal, shift, pegawaiId) {
+    bukaTambah();
+
+    document.getElementById('tanggal').value = tanggal;
+    document.getElementById('shift').value = shift;
+
+    if (pegawaiId) {
+        pilihPegawai(pegawaiId);
+    }
+}
+
+
+// Memilih pegawai otomatis
+function pilihPegawai(id) {
+    document.querySelectorAll('input[name="pegawai_ids[]"]')
+        .forEach(function(input) {
+            input.checked = Number(input.value) === Number(id);
+        });
+}
+
+
+// Edit jadwal
+function bukaEdit(button) {
+    let data;
+
+    try {
+        data = JSON.parse(button.dataset.kegiatan);
+    } catch (error) {
+        alert('Data jadwal tidak dapat dibaca.');
+        return;
     }
 
-    // TAMBAH DARI NAMA PEGAWAI
-    function bukaTambahPegawai(id) {
+    formJadwal.reset();
 
-        bukaTambah();
+    formJadwal.action = urlUpdate + '/' + data.id;
 
-        pilihPegawai(id);
+    document.getElementById('formMethod').value = 'PUT';
+    document.getElementById('judulModal').innerText = 'Edit Jadwal Dinas';
+
+    document.getElementById('jenis_keperluan').value =
+        data.jenis_keperluan || 'surat_tugas';
+
+    document.getElementById('nama_kegiatan').value =
+        data.nama_kegiatan || '';
+
+    document.getElementById('tanggal').value =
+        data.tanggal || '';
+
+    document.getElementById('shift').value =
+        data.shift || 'Pagi';
+
+    document.getElementById('maksud').value =
+        data.maksud || '';
+
+    document.getElementById('keterangan').value =
+        data.keterangan || '';
+
+    document.getElementById('status').value =
+        data.status || 'terjadwal';
+
+    // Cocokkan lokasi dengan daftar dropdown
+    const opsiLokasi = Array.from(pilihanLokasi.options)
+        .some(option => option.value === data.lokasi);
+
+    if (opsiLokasi && data.lokasi !== '__lainnya__') {
+        pilihanLokasi.value = data.lokasi;
+        lokasiManual.value = '';
+        lokasiTersembunyi.value = data.lokasi;
+        kotakLokasiLainnya.classList.remove('tampil');
+        lokasiManual.required = false;
+    } else {
+        pilihanLokasi.value = '__lainnya__';
+        lokasiManual.value = data.lokasi || '';
+        lokasiTersembunyi.value = data.lokasi || '';
+        kotakLokasiLainnya.classList.add('tampil');
+        lokasiManual.required = true;
     }
 
-    // TAMBAH DARI KOTAK KALENDER
-    function bukaTambahSel(tanggal, shift, pegawaiId) {
+    // Pilih pegawai yang sudah terhubung
+    document.querySelectorAll('input[name="pegawai_ids[]"]')
+        .forEach(function(input) {
+            input.checked = (data.pegawai_ids || [])
+                .map(Number)
+                .includes(Number(input.value));
+        });
 
-        bukaTambah();
+    modalJadwal.classList.add('show');
+}
 
-        document.getElementById('tanggal').value = tanggal;
-        document.getElementById('shift').value = shift;
 
-        if (pegawaiId) {
-            pilihPegawai(pegawaiId);
-        }
+// Validasi lokasi sebelum disimpan
+formJadwal.addEventListener('submit', function(event) {
+    ubahLokasi();
+
+    if (!lokasiTersembunyi.value.trim()) {
+        event.preventDefault();
+        alert('Silakan pilih atau isi lokasi tujuan dinas.');
+        return;
     }
 
-    // MEMILIH PEGAWAI
-    function pilihPegawai(id) {
-
-        document.querySelectorAll('input[name="pegawai_ids[]"]')
-            .forEach(function(input) {
-                input.checked = Number(input.value) === Number(id);
-            });
+    if (pilihanLokasi.value === '__lainnya__' &&
+        !lokasiManual.value.trim()) {
+        event.preventDefault();
+        alert('Silakan isi lokasi lainnya.');
     }
+});
 
-    // EDIT JADWAL
-    function bukaEdit(button) {
 
-        let data;
+// Tutup modal
+function tutupModal() {
+    modalJadwal.classList.remove('show');
+}
 
-        try {
-            data = JSON.parse(button.dataset.kegiatan);
-        } catch (error) {
-            alert('Data jadwal tidak dapat dibaca.');
-            return;
-        }
 
-        formJadwal.reset();
-
-        formJadwal.action = urlUpdate + '/' + data.id;
-
-        document.getElementById('formMethod').value = 'PUT';
-
-        document.getElementById('judulModal').innerText =
-            'Edit Jadwal Dinas';
-
-        document.getElementById('nama_kegiatan').value =
-            data.nama_kegiatan || '';
-
-        document.getElementById('tanggal').value =
-            data.tanggal || '';
-
-        document.getElementById('shift').value =
-            data.shift || 'Pagi';
-
-        document.getElementById('lokasi').value =
-            data.lokasi || '';
-
-        document.getElementById('maksud').value =
-            data.maksud || '';
-
-        document.getElementById('keterangan').value =
-            data.keterangan || '';
-
-        document.getElementById('status').value =
-            data.status || 'terjadwal';
-
-        document.querySelectorAll('input[name="pegawai_ids[]"]')
-            .forEach(function(input) {
-
-                input.checked = (data.pegawai_ids || [])
-                    .map(Number)
-                    .includes(Number(input.value));
-
-            });
-
-        modalJadwal.classList.add('show');
+// Klik bagian luar modal
+modalJadwal.addEventListener('click', function(event) {
+    if (event.target === modalJadwal) {
+        tutupModal();
     }
+});
 
-    // TUTUP MODAL
-    function tutupModal() {
-        modalJadwal.classList.remove('show');
+
+// Tombol Escape
+document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+        tutupModal();
     }
-
-    // KLIK DI LUAR MODAL
-    modalJadwal.addEventListener('click', function(event) {
-
-        if (event.target === modalJadwal) {
-            tutupModal();
-        }
-
-    });
-
-    // TUTUP DENGAN ESC
-    document.addEventListener('keydown', function(event) {
-
-        if (event.key === 'Escape') {
-            tutupModal();
-        }
-
-    });
+});
 </script>
 
 @endsection

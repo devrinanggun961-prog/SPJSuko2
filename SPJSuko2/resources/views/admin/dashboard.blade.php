@@ -140,7 +140,7 @@
 <div class="welcome-section">
     <h2>Selamat Datang, {{ Auth::user()->name }}!</h2>
     <p>
-        Berikut adalah ringkasan data Sistem Informasi SPJ
+        Berikut adalah ringkasan data Surat Pertanggungjawaban
         Puskesmas Sukoharjo 2.
     </p>
 </div>
@@ -156,7 +156,7 @@
 
         <div>
             <div class="stat-number">0</div>
-            <div class="stat-label">Jumlah Dokumen yang Dibuat</div>
+            <div class="stat-label"> Dokumen Dibuat</div>
         </div>
     </div>
 
@@ -168,7 +168,7 @@
 
         <div>
             <div class="stat-number">0</div>
-            <div class="stat-label">Jumlah Surat Perjalanan Dinas (SPD)</div>
+            <div class="stat-label">Surat Perjalanan Dinas (SPD)</div>
         </div>
     </div>
 
@@ -180,7 +180,7 @@
 
         <div>
             <div class="stat-number">0</div>
-            <div class="stat-label">Jumlah Surat Tugas</div>
+            <div class="stat-label">Surat Tugas</div>
         </div>
     </div>
 
@@ -203,8 +203,8 @@
     <h3>Informasi Sistem</h3>
     <p>
         Dashboard ini digunakan untuk memantau pengelolaan
-        dokumen Surat Pertanggungjawaban (SPJ), Surat Perjalanan
-        Dinas (SPD), Surat Tugas, dan Laporan Hasil Perjalanan
+        dokumen Surat Pertanggungjawaban (SPJ), seperti Surat Tugas, Surat Perjalanan
+        Dinas (SPD), dan Laporan Hasil Perjalanan
         Dinas di Puskesmas Sukoharjo 2.
     </p>
 </div>

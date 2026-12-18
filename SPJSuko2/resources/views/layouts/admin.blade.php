@@ -47,12 +47,10 @@
         }
 
         .logo-container img {
-            width: 65px;
-            height: 65px;
+            width: 50px;
+            height: 50px;
             object-fit: contain;
-            background: white;
-            border-radius: 10px;
-            padding: 5px;
+            background: transparent;
         }
 
         /* BRAND */
@@ -123,41 +121,43 @@
             filter: none;
         }
 
-        /* ================= TOMBOL SIDEBAR ================= */
+/* ================= TOMBOL SIDEBAR ================= */
 
-        .sidebar-toggle {
-            position: fixed;
-            top: 15px;
-            left: 15px;
-            width: 42px;
-            height: 42px;
-            background: #123b64;
-            color: white;
-            border: 1px solid white;
-            border-radius: 9px;
-            font-size: 24px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 1200;
-            box-shadow: 0 2px 8px rgba(0,0,0,.2);
-            transition: background 0.2s;
-        }
+.sidebar-toggle {
+    position: fixed;
+    top: 15px;
+    left: 15px;
+    width: 32px;
+    height: 32px;
+    background: #123b64;
+    color: white;
+    border: 1px solid white;
+    border-radius: 7px;
+    font-size: 17px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1200;
+    box-shadow: 0 2px 6px rgba(0,0,0,.2);
+    transition: background 0.2s;
+    padding: 0;
+    line-height: 1;
+}
 
-        .sidebar-toggle:hover {
-            background: #24547e;
-        }
+.sidebar-toggle:hover {
+    background: #24547e;
+}
 
-        /* ================= SIDEBAR TERTUTUP ================= */
+/* ================= SIDEBAR TERTUTUP ================= */
 
-        body.sidebar-collapsed .sidebar {
-            transform: translateX(-100%);
-        }
+body.sidebar-collapsed .sidebar {
+    transform: translateX(-100%);
+}
 
-        body.sidebar-collapsed .main {
-            margin-left: 0;
-        }
+body.sidebar-collapsed .main {
+    margin-left: 0;
+}
 
         /* ================= KONTEN UTAMA ================= */
 
@@ -482,7 +482,7 @@
 
             <div class="topbar-title">
                 <h2>@yield('page-title', 'Dashboard')</h2>
-                <p>Sistem Informasi SPJ Puskesmas Sukoharjo 2</p>
+                <p>Sistem Informasi Surat Pertanggungjawaban Puskesmas Sukoharjo 2</p>
             </div>
 
             <div class="admin-dropdown">

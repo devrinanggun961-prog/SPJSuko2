@@ -9,13 +9,16 @@ use Carbon\Carbon;
 
 class JadwalDinasController extends Controller
 {
-    // Menampilkan kalender jadwal dinas
     public function index(Request $request)
     {
         $bulan = $request->query('bulan', now()->format('Y-m'));
 
         try {
             $awalBulan = Carbon::createFromFormat('!Y-m', $bulan);
+
+            if (!$awalBulan || $awalBulan->format('Y-m') !== $bulan) {
+                throw new \Exception('Bulan tidak valid');
+            }
         } catch (\Exception $e) {
             $awalBulan = now()->startOfMonth();
             $bulan = $awalBulan->format('Y-m');
@@ -35,18 +38,17 @@ class JadwalDinasController extends Controller
             ->get();
 
         $kegiatanPerTanggal = $kegiatanList->groupBy(function ($item) {
-            return $item->tanggal . '|' . $item->shift;
+            return Carbon::parse($item->tanggal)->format('Y-m-d')
+                . '|' . $item->shift;
         });
 
         $jumlahHari = $awalBulan->daysInMonth;
 
         $bulanSebelumnya = $awalBulan->copy()
-            ->subMonth()
-            ->format('Y-m');
+            ->subMonth()->format('Y-m');
 
         $bulanBerikutnya = $awalBulan->copy()
-            ->addMonth()
-            ->format('Y-m');
+            ->addMonth()->format('Y-m');
 
         $editKegiatan = null;
 
@@ -68,72 +70,70 @@ class JadwalDinasController extends Controller
         ));
     }
 
-
-    // Menambahkan kegiatan
+    // Menambahkan jadwal sekaligus menyimpan jenis keperluan dokumen
     public function store(Request $request)
     {
         $data = $request->validate([
             'nama_kegiatan' => 'required|string|max:255',
+            'jenis_keperluan' => 'required|in:surat_tugas,perjalanan_dinas,hasil_pyd,laporan_hasil,kegiatan',
             'tanggal' => 'required|date',
             'shift' => 'required|in:Pagi,Siang',
             'lokasi' => 'nullable|string|max:255',
             'maksud' => 'nullable|string',
             'keterangan' => 'nullable|string',
+            'status' => 'required|in:terjadwal,belum_lengkap,lengkap,dibatalkan',
             'pegawai_ids' => 'required|array|min:1',
             'pegawai_ids.*' => 'required|exists:pegawai,id',
         ]);
 
         $pegawaiIds = $data['pegawai_ids'];
-
         unset($data['pegawai_ids']);
 
         $kegiatan = Kegiatan::create($data);
-
         $kegiatan->pegawai()->sync($pegawaiIds);
 
         return redirect()->route('admin.jadwal-pegawai', [
-            'bulan' => substr($data['tanggal'], 0, 7)
-        ])->with('success', 'Jadwal dinas berhasil ditambahkan.');
+            'bulan' => Carbon::parse($data['tanggal'])->format('Y-m')
+        ])->with('success', 'Jadwal dan keperluan dokumen berhasil disimpan.');
     }
 
-
-    // Mengedit kegiatan
+    // Memperbarui jadwal
     public function update(Request $request, Kegiatan $kegiatan)
     {
         $data = $request->validate([
             'nama_kegiatan' => 'required|string|max:255',
+            'jenis_keperluan' => 'required|in:surat_tugas,perjalanan_dinas,hasil_pyd,laporan_hasil,kegiatan',
             'tanggal' => 'required|date',
             'shift' => 'required|in:Pagi,Siang',
             'lokasi' => 'nullable|string|max:255',
             'maksud' => 'nullable|string',
             'keterangan' => 'nullable|string',
+            'status' => 'required|in:terjadwal,belum_lengkap,lengkap,dibatalkan',
             'pegawai_ids' => 'required|array|min:1',
             'pegawai_ids.*' => 'required|exists:pegawai,id',
         ]);
 
         $pegawaiIds = $data['pegawai_ids'];
-
         unset($data['pegawai_ids']);
 
         $kegiatan->update($data);
-
         $kegiatan->pegawai()->sync($pegawaiIds);
 
         return redirect()->route('admin.jadwal-pegawai', [
-            'bulan' => substr($data['tanggal'], 0, 7)
-        ])->with('success', 'Jadwal dinas berhasil diperbarui.');
+            'bulan' => Carbon::parse($data['tanggal'])->format('Y-m')
+        ])->with('success', 'Jadwal berhasil diperbarui.');
     }
 
-
-    // Menghapus kegiatan
+    // Menghapus jadwal
     public function destroy(Kegiatan $kegiatan)
     {
-        $bulan = substr($kegiatan->tanggal, 0, 7);
+        $bulan = Carbon::parse($kegiatan->tanggal)->format('Y-m');
 
+        $kegiatan->pegawai()->detach();
         $kegiatan->delete();
 
         return redirect()->route('admin.jadwal-pegawai', [
             'bulan' => $bulan
-        ])->with('success', 'Jadwal dinas berhasil dihapus.');
+        ])->with('success', 'Jadwal berhasil dihapus.');
     }
 }

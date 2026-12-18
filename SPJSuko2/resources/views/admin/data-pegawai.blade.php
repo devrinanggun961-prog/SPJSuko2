@@ -21,6 +21,7 @@
 
     .pegawai-card h3 {
         margin-top: 0;
+        margin-bottom: 20px;
         color: #263445;
     }
 
@@ -36,6 +37,7 @@
         margin-bottom: 7px;
         font-weight: 600;
         font-size: 13px;
+        color: #334155;
     }
 
     .pegawai-form input,
@@ -45,6 +47,7 @@
         border: 1px solid #dce2e8;
         border-radius: 7px;
         box-sizing: border-box;
+        font-size: 13px;
     }
 
     .pegawai-form input:focus,
@@ -74,6 +77,10 @@
         color: white;
     }
 
+    .btn-tambah:hover {
+        background: #1d4ed8;
+    }
+
     .btn-edit {
         background: #f59e0b;
         color: white;
@@ -96,6 +103,7 @@
     .pegawai-table {
         width: 100%;
         border-collapse: collapse;
+        min-width: 700px;
     }
 
     .pegawai-table th,
@@ -109,6 +117,10 @@
     .pegawai-table th {
         background: #f1f5f9;
         color: #334155;
+    }
+
+    .pegawai-table tbody tr:hover {
+        background: #f8fafc;
     }
 
     .aksi {
@@ -125,12 +137,15 @@
     }
 
     .alert-error {
-        color: #dc2626;
-        font-size: 12px;
-        margin-top: 5px;
+        background: #fee2e2;
+        color: #991b1b;
+        padding: 12px;
+        border-radius: 7px;
+        margin-bottom: 18px;
+        font-size: 13px;
     }
 
-    /* POP UP EDIT */
+    /* MODAL EDIT */
     .modal-edit {
         display: none;
         position: fixed;
@@ -211,23 +226,27 @@
     }
 </style>
 
+
 <div class="pegawai-container">
 
-    {{-- NOTIFIKASI --}}
+    {{-- NOTIFIKASI BERHASIL --}}
     @if(session('success'))
         <div class="alert-success">
             {{ session('success') }}
         </div>
     @endif
 
+    {{-- NOTIFIKASI ERROR --}}
     @if($errors->any())
         <div class="alert-error">
-            Periksa kembali data yang dimasukkan.
+            <strong>Terjadi kesalahan:</strong>
+
             @foreach($errors->all() as $error)
                 <div>{{ $error }}</div>
             @endforeach
         </div>
     @endif
+
 
     {{-- FORM TAMBAH PEGAWAI --}}
     <div class="pegawai-card">
@@ -241,6 +260,7 @@
 
                 <div>
                     <label>Nama Pegawai</label>
+
                     <input
                         type="text"
                         name="nama"
@@ -252,6 +272,7 @@
 
                 <div>
                     <label>NIP</label>
+
                     <input
                         type="text"
                         name="nip"
@@ -262,6 +283,7 @@
 
                 <div>
                     <label>Pangkat/Gol</label>
+
                     <input
                         type="text"
                         name="pangkat_gol"
@@ -272,6 +294,7 @@
 
                 <div>
                     <label>Jabatan</label>
+
                     <input
                         type="text"
                         name="jabatan"
@@ -288,7 +311,9 @@
 
             </div>
         </form>
+
     </div>
+
 
     {{-- TABEL DATA PEGAWAI --}}
     <div class="pegawai-card">
@@ -319,20 +344,21 @@
 
                             <td>{{ $item->nama }}</td>
 
-                            <td>{{ $item->nip ?? '-' }}</td>
+                            <td>{{ $item->nip ?: '-' }}</td>
 
-                            <td>{{ $item->pangkat_gol ?? '-' }}</td>
+                            <td>{{ $item->pangkat_gol ?: '-' }}</td>
 
-                            <td>{{ $item->jabatan ?? '-' }}</td>
+                            <td>{{ $item->jabatan ?: '-' }}</td>
 
                             <td>
                                 <div class="aksi">
 
-                                    {{-- TOMBOL EDIT POP UP --}}
+                                    {{-- EDIT --}}
                                     <button
                                         type="button"
                                         class="btn btn-edit"
                                         onclick="bukaModalEdit(this)"
+
                                         data-id="{{ $item->id }}"
                                         data-nama="{{ $item->nama }}"
                                         data-nip="{{ $item->nip }}"
@@ -342,7 +368,8 @@
                                         Edit
                                     </button>
 
-                                    {{-- TOMBOL HAPUS --}}
+
+                                    {{-- HAPUS --}}
                                     <form
                                         action="{{ route('admin.data-pegawai.destroy', $item->id) }}"
                                         method="POST"
@@ -375,17 +402,19 @@
             </table>
 
         </div>
+
     </div>
 
 </div>
 
 
-{{-- POP UP EDIT PEGAWAI --}}
+{{-- MODAL EDIT PEGAWAI --}}
 <div id="modalEdit" class="modal-edit">
 
     <div class="modal-content">
 
         <div class="modal-header">
+
             <h3>✏️ Edit Data Pegawai</h3>
 
             <button
@@ -395,7 +424,9 @@
             >
                 &times;
             </button>
+
         </div>
+
 
         <form
             id="formEditPegawai"
@@ -410,25 +441,48 @@
 
                 <div class="form-group">
                     <label>Nama Pegawai</label>
-                    <input type="text" name="nama" id="edit_nama" required>
+
+                    <input
+                        type="text"
+                        name="nama"
+                        id="edit_nama"
+                        required
+                    >
                 </div>
 
                 <div class="form-group">
                     <label>NIP</label>
-                    <input type="text" name="nip" id="edit_nip">
+
+                    <input
+                        type="text"
+                        name="nip"
+                        id="edit_nip"
+                    >
                 </div>
 
                 <div class="form-group">
                     <label>Pangkat/Gol</label>
-                    <input type="text" name="pangkat_gol" id="edit_pangkat">
+
+                    <input
+                        type="text"
+                        name="pangkat_gol"
+                        id="edit_pangkat"
+                        placeholder="Contoh: Penata/III.c"
+                    >
                 </div>
 
                 <div class="form-group">
                     <label>Jabatan</label>
-                    <input type="text" name="jabatan" id="edit_jabatan">
+
+                    <input
+                        type="text"
+                        name="jabatan"
+                        id="edit_jabatan"
+                    >
                 </div>
 
             </div>
+
 
             <div class="modal-footer">
 
@@ -449,19 +503,25 @@
         </form>
 
     </div>
+
 </div>
 
 
 <script>
+
+    // MEMBUKA MODAL EDIT
     function bukaModalEdit(button) {
 
         const modal = document.getElementById('modalEdit');
+
         const form = document.getElementById('formEditPegawai');
 
         const id = button.dataset.id;
 
+        // Mengatur alamat update
         form.action = form.dataset.updateUrl.replace('__ID__', id);
 
+        // Mengisi data pegawai
         document.getElementById('edit_nama').value =
             button.dataset.nama || '';
 
@@ -477,23 +537,36 @@
         modal.classList.add('aktif');
     }
 
+
+    // MENUTUP MODAL EDIT
     function tutupModalEdit() {
-        document.getElementById('modalEdit').classList.remove('aktif');
+
+        document.getElementById('modalEdit')
+            .classList.remove('aktif');
+
     }
 
-    // Tutup pop-up jika area luar diklik
-    document.getElementById('modalEdit').addEventListener('click', function(event) {
-        if (event.target === this) {
-            tutupModalEdit();
-        }
-    });
 
-    // Tutup pop-up dengan tombol Escape
+    // TUTUP MODAL JIKA AREA LUAR DIKLIK
+    document.getElementById('modalEdit')
+        .addEventListener('click', function(event) {
+
+            if (event.target === this) {
+                tutupModalEdit();
+            }
+
+        });
+
+
+    // TUTUP MODAL DENGAN ESCAPE
     document.addEventListener('keydown', function(event) {
+
         if (event.key === 'Escape') {
             tutupModalEdit();
         }
+
     });
+
 </script>
 
 @endsection

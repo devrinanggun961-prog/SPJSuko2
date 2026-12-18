@@ -10,14 +10,15 @@ class Kegiatan extends Model
     protected $table = 'kegiatans';
 
     protected $fillable = [
-        'nama_kegiatan',
-        'tanggal',
-        'shift',
-        'lokasi',
-        'maksud',
-        'keterangan',
-        'status',
-    ];
+    'nama_kegiatan',
+    'jenis_keperluan',
+    'tanggal',
+    'shift',
+    'lokasi',
+    'maksud',
+    'keterangan',
+    'status',
+];
 
     public function pegawai(): BelongsToMany
     {
