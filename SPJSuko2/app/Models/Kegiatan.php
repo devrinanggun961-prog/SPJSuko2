@@ -13,11 +13,12 @@ class Kegiatan extends Model
     'nama_kegiatan',
     'jenis_keperluan',
     'tanggal',
-    'shift',
+    'jam',
     'lokasi',
     'maksud',
     'keterangan',
     'status',
+    'shift',
 ];
 
     public function pegawai(): BelongsToMany

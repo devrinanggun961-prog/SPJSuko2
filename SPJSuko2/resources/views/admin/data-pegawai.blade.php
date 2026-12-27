@@ -145,7 +145,71 @@
         font-size: 13px;
     }
 
+    /* PENCARIAN PEGAWAI */
+
+    .search-pegawai {
+        position: relative;
+        width: 100%;
+        margin: 0 0 20px;
+    }
+
+    .search-pegawai input {
+        width: 100%;
+        height: 48px;
+        padding: 10px 45px 10px 45px;
+        border: 1px solid #dce3eb;
+        border-radius: 9px;
+        font-size: 14px;
+        color: #334155;
+        box-sizing: border-box;
+        outline: none;
+        transition: .2s;
+    }
+
+    .search-pegawai input:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37,99,235,.10);
+    }
+
+    .search-icon {
+        position: absolute;
+        left: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 19px;
+        pointer-events: none;
+    }
+
+    .search-clear {
+        position: absolute;
+        right: 13px;
+        top: 50%;
+        transform: translateY(-50%);
+        border: none;
+        background: transparent;
+        color: #64748b;
+        font-size: 21px;
+        cursor: pointer;
+        display: none;
+    }
+
+    .search-info {
+        font-size: 12px;
+        color: #64748b;
+        margin-top: -10px;
+        margin-bottom: 15px;
+    }
+
+    .tidak-ditemukan {
+        display: none;
+        padding: 25px;
+        text-align: center;
+        color: #64748b;
+        font-size: 14px;
+    }
+
     /* MODAL EDIT */
+
     .modal-edit {
         display: none;
         position: fixed;
@@ -210,7 +274,7 @@
 
     @keyframes muncul {
         from {
-            opacity: 0;
+            opacity: 0            ;
             transform: translateY(-15px);
         }
         to {
@@ -223,9 +287,12 @@
         .pegawai-form {
             grid-template-columns: 1fr;
         }
+
+        .pegawai-card {
+            padding: 15px;
+        }
     }
 </style>
-
 
 <div class="pegawai-container">
 
@@ -247,7 +314,6 @@
         </div>
     @endif
 
-
     {{-- FORM TAMBAH PEGAWAI --}}
     <div class="pegawai-card">
 
@@ -260,47 +326,31 @@
 
                 <div>
                     <label>Nama Pegawai</label>
-
-                    <input
-                        type="text"
-                        name="nama"
-                        value="{{ old('nama') }}"
-                        placeholder="Masukkan nama pegawai"
-                        required
-                    >
+                    <input type="text" name="nama"
+                           value="{{ old('nama') }}"
+                           placeholder="Masukkan nama pegawai"
+                           required>
                 </div>
 
                 <div>
                     <label>NIP</label>
-
-                    <input
-                        type="text"
-                        name="nip"
-                        value="{{ old('nip') }}"
-                        placeholder="Masukkan NIP"
-                    >
+                    <input type="text" name="nip"
+                           value="{{ old('nip') }}"
+                           placeholder="Masukkan NIP">
                 </div>
 
                 <div>
                     <label>Pangkat/Gol</label>
-
-                    <input
-                        type="text"
-                        name="pangkat_gol"
-                        value="{{ old('pangkat_gol') }}"
-                        placeholder="Contoh: Penata/III.c"
-                    >
+                    <input type="text" name="pangkat_gol"
+                           value="{{ old('pangkat_gol') }}"
+                           placeholder="Contoh: Penata/III.c">
                 </div>
 
                 <div>
                     <label>Jabatan</label>
-
-                    <input
-                        type="text"
-                        name="jabatan"
-                        value="{{ old('jabatan') }}"
-                        placeholder="Masukkan jabatan"
-                    >
+                    <input type="text" name="jabatan"
+                           value="{{ old('jabatan') }}"
+                           placeholder="Masukkan jabatan">
                 </div>
 
                 <div class="form-actions">
@@ -314,11 +364,37 @@
 
     </div>
 
-
     {{-- TABEL DATA PEGAWAI --}}
     <div class="pegawai-card">
 
         <h3>👥 Daftar Pegawai Puskesmas Sukoharjo 2</h3>
+
+        {{-- PENCARIAN --}}
+        <div class="search-pegawai">
+
+            <span class="search-icon">🔍</span>
+
+            <input
+                type="text"
+                id="searchPegawai"
+                placeholder="Cari nama, NIP, pangkat/golongan, atau jabatan..."
+                autocomplete="off"
+            >
+
+            <button
+                type="button"
+                class="search-clear"
+                id="clearSearch"
+                title="Hapus pencarian"
+            >
+                &times;
+            </button>
+
+        </div>
+
+        <div class="search-info" id="searchInfo">
+            Menampilkan {{ $pegawaiList->count() }} pegawai.
+        </div>
 
         <div class="table-wrap">
 
@@ -335,12 +411,13 @@
                     </tr>
                 </thead>
 
-                <tbody>
+                <tbody id="tabelPegawai">
 
-                    @forelse($pegawaiList as $index => $item)
+                    @forelse($pegawaiList as $item)
 
-                        <tr>
-                            <td>{{ $index + 1 }}</td>
+                        <tr class="baris-pegawai">
+
+                            <td class="nomor-pegawai"></td>
 
                             <td>{{ $item->nama }}</td>
 
@@ -358,7 +435,6 @@
                                         type="button"
                                         class="btn btn-edit"
                                         onclick="bukaModalEdit(this)"
-
                                         data-id="{{ $item->id }}"
                                         data-nama="{{ $item->nama }}"
                                         data-nip="{{ $item->nip }}"
@@ -367,7 +443,6 @@
                                     >
                                         Edit
                                     </button>
-
 
                                     {{-- HAPUS --}}
                                     <form
@@ -385,17 +460,24 @@
 
                                 </div>
                             </td>
+
                         </tr>
 
                     @empty
 
-                        <tr>
+                        <tr class="baris-kosong">
                             <td colspan="6" style="text-align:center;">
                                 Belum ada data pegawai.
                             </td>
                         </tr>
 
                     @endforelse
+
+                    <tr id="tidakDitemukan" style="display:none;">
+                        <td colspan="6" class="tidak-ditemukan">
+                            Tidak ada pegawai yang sesuai dengan pencarian.
+                        </td>
+                    </tr>
 
                 </tbody>
 
@@ -407,7 +489,6 @@
 
 </div>
 
-
 {{-- MODAL EDIT PEGAWAI --}}
 <div id="modalEdit" class="modal-edit">
 
@@ -417,16 +498,13 @@
 
             <h3>✏️ Edit Data Pegawai</h3>
 
-            <button
-                type="button"
-                class="btn-close"
-                onclick="tutupModalEdit()"
-            >
+            <button type="button"
+                    class="btn-close"
+                    onclick="tutupModalEdit()">
                 &times;
             </button>
 
         </div>
-
 
         <form
             id="formEditPegawai"
@@ -441,56 +519,33 @@
 
                 <div class="form-group">
                     <label>Nama Pegawai</label>
-
-                    <input
-                        type="text"
-                        name="nama"
-                        id="edit_nama"
-                        required
-                    >
+                    <input type="text" name="nama" id="edit_nama" required>
                 </div>
 
                 <div class="form-group">
                     <label>NIP</label>
-
-                    <input
-                        type="text"
-                        name="nip"
-                        id="edit_nip"
-                    >
+                    <input type="text" name="nip" id="edit_nip">
                 </div>
 
                 <div class="form-group">
                     <label>Pangkat/Gol</label>
-
-                    <input
-                        type="text"
-                        name="pangkat_gol"
-                        id="edit_pangkat"
-                        placeholder="Contoh: Penata/III.c"
-                    >
+                    <input type="text" name="pangkat_gol"
+                           id="edit_pangkat"
+                           placeholder="Contoh: Penata/III.c">
                 </div>
 
                 <div class="form-group">
                     <label>Jabatan</label>
-
-                    <input
-                        type="text"
-                        name="jabatan"
-                        id="edit_jabatan"
-                    >
+                    <input type="text" name="jabatan" id="edit_jabatan">
                 </div>
 
             </div>
 
-
             <div class="modal-footer">
 
-                <button
-                    type="button"
-                    class="btn btn-batal"
-                    onclick="tutupModalEdit()"
-                >
+                <button type="button"
+                        class="btn btn-batal"
+                        onclick="tutupModalEdit()">
                     Batal
                 </button>
 
@@ -506,66 +561,148 @@
 
 </div>
 
-
 <script>
 
-    // MEMBUKA MODAL EDIT
-    function bukaModalEdit(button) {
+// =====================================
+// PENCARIAN PEGAWAI OTOMATIS
+// =====================================
 
-        const modal = document.getElementById('modalEdit');
+document.addEventListener('DOMContentLoaded', function () {
 
-        const form = document.getElementById('formEditPegawai');
+    const search = document.getElementById('searchPegawai');
+    const clearButton = document.getElementById('clearSearch');
+    const searchInfo = document.getElementById('searchInfo');
+    const rows = document.querySelectorAll('.baris-pegawai');
+    const tidakDitemukan = document.getElementById('tidakDitemukan');
 
-        const id = button.dataset.id;
+    function cariPegawai() {
 
-        // Mengatur alamat update
-        form.action = form.dataset.updateUrl.replace('__ID__', id);
+        const keyword = search.value.toLowerCase().trim();
 
-        // Mengisi data pegawai
-        document.getElementById('edit_nama').value =
-            button.dataset.nama || '';
+        let jumlahTampil = 0;
 
-        document.getElementById('edit_nip').value =
-            button.dataset.nip || '';
+        rows.forEach(function(row) {
 
-        document.getElementById('edit_pangkat').value =
-            button.dataset.pangkat || '';
+            const isiBaris = row.innerText.toLowerCase();
 
-        document.getElementById('edit_jabatan').value =
-            button.dataset.jabatan || '';
+            const cocok = isiBaris.includes(keyword);
 
-        modal.classList.add('aktif');
-    }
+            row.style.display = cocok ? '' : 'none';
 
+            if (cocok) {
 
-    // MENUTUP MODAL EDIT
-    function tutupModalEdit() {
+                jumlahTampil++;
 
-        document.getElementById('modalEdit')
-            .classList.remove('aktif');
+                const nomor = row.querySelector('.nomor-pegawai');
 
-    }
+                if (nomor) {
+                    nomor.textContent = jumlahTampil;
+                }
 
-
-    // TUTUP MODAL JIKA AREA LUAR DIKLIK
-    document.getElementById('modalEdit')
-        .addEventListener('click', function(event) {
-
-            if (event.target === this) {
-                tutupModalEdit();
             }
 
         });
 
+        tidakDitemukan.style.display =
+            jumlahTampil === 0 ? '' : 'none';
 
-    // TUTUP MODAL DENGAN ESCAPE
-    document.addEventListener('keydown', function(event) {
+        tidakDitemukan.querySelector('td').style.display =
+            jumlahTampil === 0 ? 'table-cell' : 'none';
 
-        if (event.key === 'Escape') {
+        searchInfo.textContent = keyword
+            ? 'Ditemukan ' + jumlahTampil + ' pegawai.'
+            : 'Menampilkan ' + jumlahTampil + ' pegawai.';
+
+        clearButton.style.display =
+            keyword ? 'block' : 'none';
+
+    }
+
+    search.addEventListener('input', cariPegawai);
+
+    clearButton.addEventListener('click', function() {
+
+        search.value = '';
+
+        cariPegawai();
+
+        search.focus();
+
+    });
+
+    cariPegawai();
+
+});
+
+
+// =====================================
+// MEMBUKA MODAL EDIT
+// =====================================
+
+function bukaModalEdit(button) {
+
+    const modal = document.getElementById('modalEdit');
+
+    const form = document.getElementById('formEditPegawai');
+
+    const id = button.dataset.id;
+
+    form.action = form.dataset.updateUrl.replace('__ID__', id);
+
+    document.getElementById('edit_nama').value =
+        button.dataset.nama || '';
+
+    document.getElementById('edit_nip').value =
+        button.dataset.nip || '';
+
+    document.getElementById('edit_pangkat').value =
+        button.dataset.pangkat || '';
+
+    document.getElementById('edit_jabatan').value =
+        button.dataset.jabatan || '';
+
+    modal.classList.add('aktif');
+
+}
+
+
+// =====================================
+// MENUTUP MODAL EDIT
+// =====================================
+
+function tutupModalEdit() {
+
+    document.getElementById('modalEdit')
+        .classList.remove('aktif');
+
+}
+
+
+// =====================================
+// TUTUP MODAL JIKA AREA LUAR DIKLIK
+// =====================================
+
+document.getElementById('modalEdit')
+    .addEventListener('click', function(event) {
+
+        if (event.target === this) {
             tutupModalEdit();
         }
 
     });
+
+
+// =====================================
+// TUTUP MODAL DENGAN ESCAPE
+// =====================================
+
+document.addEventListener('keydown', function(event) {
+
+    if (event.key === 'Escape') {
+        tutupModalEdit();
+    }
+
+});
 
 </script>
 

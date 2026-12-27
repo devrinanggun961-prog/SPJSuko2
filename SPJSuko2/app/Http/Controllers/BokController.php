@@ -1,16 +1,21 @@
 <?php
+
 namespace App\Http\Controllers;
 
-use App\Models\Pegawai;
-use App\Models\JadwalTugas;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use App\Models\Kegiatan;
 use Carbon\Carbon;
-
 
 class BokController extends Controller
 {
     public function index(Request $request)
     {
+        $user = Auth::user();
+
+        // Pastikan akun sudah terhubung dengan data pegawai
+        abort_unless($user->pegawai_id, 403, 'Akun belum terhubung dengan data pegawai.');
+
         $bulan = $request->input('bulan', now()->format('Y-m'));
 
         try {
@@ -22,69 +27,37 @@ class BokController extends Controller
 
         $tanggalAkhir = $tanggalAwal->copy()->endOfMonth();
 
-        $pegawai = Pegawai::with(['jadwalTugas' => function ($query) use ($tanggalAwal, $tanggalAkhir) {
-            $query->whereBetween('tanggal', [
+        // Hanya mengambil jadwal milik pegawai yang login
+        $kegiatan = Kegiatan::whereHas('pegawai', function ($query) use ($user) {
+                $query->where('pegawai.id', $user->pegawai_id);
+            })
+            ->whereBetween('tanggal', [
                 $tanggalAwal->toDateString(),
                 $tanggalAkhir->toDateString()
-            ]);
-        }])->orderBy('nama')->get();
+            ])
+            ->orderBy('tanggal')
+            ->orderBy('shift')
+            ->get();
+
+        $jumlahJadwal = $kegiatan->count();
+
+        $jadwalMendatang = Kegiatan::whereHas('pegawai', function ($query) use ($user) {
+                $query->where('pegawai.id', $user->pegawai_id);
+            })
+            ->whereDate('tanggal', '>=', today())
+            ->orderBy('tanggal')
+            ->orderBy('shift')
+            ->take(5)
+            ->get();
 
         return view('bok.index', compact(
-            'pegawai',
+            'user',
+            'kegiatan',
+            'jumlahJadwal',
+            'jadwalMendatang',
             'bulan',
             'tanggalAwal',
             'tanggalAkhir'
         ));
-    }
-
-    public function storePegawai(Request $request)
-    {
-        $request->validate([
-            'nama' => 'required|string|max:255',
-            'nip' => 'nullable|string|max:255',
-            'jabatan' => 'nullable|string|max:255',
-        ]);
-
-        Pegawai::create($request->only([
-            'nama', 'nip', 'jabatan'
-        ]));
-
-        return redirect()->route('bok.index')
-            ->with('success', 'Pegawai berhasil ditambahkan.');
-    }
-
-    public function destroyPegawai(Pegawai $pegawai)
-    {
-        $pegawai->delete();
-
-        return redirect()->route('bok.index')
-            ->with('success', 'Pegawai berhasil dihapus.');
-    }
-
-    public function toggleJadwal(Request $request, Pegawai $pegawai)
-    {
-        $request->validate([
-            'tanggal' => 'required|date',
-        ]);
-
-        $tanggal = Carbon::parse($request->tanggal)->toDateString();
-
-        $jadwal = JadwalTugas::firstOrCreate(
-            [
-                'pegawai_id' => $pegawai->id,
-                'tanggal' => $tanggal,
-            ],
-            [
-                'bertugas' => false,
-            ]
-        );
-
-        $jadwal->update([
-            'bertugas' => !$jadwal->bertugas,
-        ]);
-
-        return redirect()->route('bok.index', [
-            'bulan' => Carbon::parse($tanggal)->format('Y-m'),
-        ])->with('success', 'Jadwal tugas berhasil diperbarui.');
     }
 }

@@ -441,14 +441,14 @@ body.sidebar-collapsed .main {
     <a href="{{ route('admin.jadwal-pegawai') }}"
        class="{{ request()->routeIs('admin.jadwal-pegawai*') ? 'active' : '' }}">
         <span class="menu-icon">📅</span>
-        Jadwal Pegawai
+        Jadwal Pegawai 
     </a>
 
-    {{-- 4. DOKUMENTASI KEGIATAN --}}
-    <a href="{{ route('admin.dokumentasi-kegiatan') }}"
-       class="{{ request()->routeIs('admin.dokumentasi-kegiatan*') ? 'active' : '' }}">
+    {{-- 4. Dokumen Digital --}}
+    <a href="{{ route('admin.dokumen-digital') }}"
+       class="{{ request()->routeIs('admin.dokumen-digital*') ? 'active' : '' }}">
         <span class="menu-icon">📁</span>
-        Dokumentasi Kegiatan
+        Dokumen Digital
     </a>
 
     {{-- 5. DATA DESA DAN SEKOLAH --}}

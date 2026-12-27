@@ -7,60 +7,81 @@ use Illuminate\Http\Request;
 
 class PegawaiController extends Controller
 {
-    // MENAMPILKAN DATA PEGAWAI
+    /**
+     * Menampilkan daftar pegawai dengan urutan jabatan.
+     */
     public function index()
     {
-        $pegawaiList = Pegawai::orderBy('nama')->get();
+        $pegawaiList = Pegawai::query()
+            ->orderByRaw("
+                CASE
+                    WHEN LOWER(COALESCE(jabatan, '')) LIKE '%dokter%' THEN 1
+                    WHEN LOWER(COALESCE(jabatan, '')) LIKE '%perawat%' THEN 2
+                    WHEN LOWER(COALESCE(jabatan, '')) LIKE '%bidan%' THEN 3
+                    ELSE 4
+                END
+            ")
+            ->orderBy('nama', 'asc')
+            ->get();
 
         return view('admin.data-pegawai', compact('pegawaiList'));
     }
 
-    // MENAMBAHKAN DATA PEGAWAI
+    /**
+     * Menambahkan pegawai baru.
+     */
     public function store(Request $request)
     {
         $data = $request->validate([
             'nama' => 'required|string|max:255',
-            'nip' => 'nullable|string|max:255',
+            'nip' => 'nullable|string|max:30',
             'pangkat_gol' => 'nullable|string|max:100',
-            'jabatan' => 'nullable|string|max:255',
+            'jabatan' => 'nullable|string|max:150',
         ]);
 
         Pegawai::create($data);
 
-        return redirect()->route('admin.data-pegawai')
+        return redirect()
+            ->route('admin.data-pegawai')
             ->with('success', 'Data pegawai berhasil ditambahkan.');
     }
 
-    // MENAMPILKAN FORM EDIT PEGAWAI
+    /**
+     * Mengambil data pegawai untuk proses edit.
+     */
     public function edit(Pegawai $pegawai)
     {
-        $pegawaiList = Pegawai::orderBy('nama')->get();
-
-        return view('admin.data-pegawai', compact('pegawaiList', 'pegawai'));
+        return response()->json($pegawai);
     }
 
-    // MEMPERBARUI DATA PEGAWAI
+    /**
+     * Memperbarui data pegawai.
+     */
     public function update(Request $request, Pegawai $pegawai)
     {
         $data = $request->validate([
             'nama' => 'required|string|max:255',
-            'nip' => 'nullable|string|max:255',
+            'nip' => 'nullable|string|max:30',
             'pangkat_gol' => 'nullable|string|max:100',
-            'jabatan' => 'nullable|string|max:255',
+            'jabatan' => 'nullable|string|max:150',
         ]);
 
         $pegawai->update($data);
 
-        return redirect()->route('admin.data-pegawai')
+        return redirect()
+            ->route('admin.data-pegawai')
             ->with('success', 'Data pegawai berhasil diperbarui.');
     }
 
-    // MENGHAPUS DATA PEGAWAI
+    /**
+     * Menghapus data pegawai.
+     */
     public function destroy(Pegawai $pegawai)
     {
         $pegawai->delete();
 
-        return redirect()->route('admin.data-pegawai')
+        return redirect()
+            ->route('admin.data-pegawai')
             ->with('success', 'Data pegawai berhasil dihapus.');
     }
 }

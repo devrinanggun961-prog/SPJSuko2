@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -187,7 +188,7 @@
             line-height: 1.6;
         }
 
-        /* KETERANGAN AKSES */
+        /* INFORMASI AKSES */
         .access-info {
             display: flex;
             align-items: center;
@@ -251,6 +252,84 @@
             color: #a4adb8;
         }
 
+        /* PASSWORD */
+        .password-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+        .password-wrapper input {
+            padding-right: 50px !important;
+        }
+
+        /* TOMBOL IKON MATA */
+        .password-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+
+            width: 32px;
+            height: 32px;
+            padding: 5px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            background: transparent;
+            border: none;
+            outline: none;
+            box-shadow: none;
+            border-radius: 6px;
+
+            color: #64748b;
+            cursor: pointer;
+            z-index: 5;
+        }
+
+        .password-toggle:hover {
+            background: #edf4f8;
+            color: #087db5;
+        }
+
+        .password-toggle:focus {
+            outline: none;
+            box-shadow: none;
+        }
+
+        .password-toggle svg {
+            width: 21px;
+            height: 21px;
+            display: block;
+            flex-shrink: 0;
+            pointer-events: none;
+        }
+
+        /*
+           KONDISI AWAL:
+           PASSWORD TERSEMBUNYI = MATA DICORET
+        */
+        #eyeOpen {
+            display: none;
+        }
+
+        #eyeClosed {
+            display: block;
+        }
+
+        /*
+           PASSWORD TERLIHAT = MATA TERBUKA
+        */
+        .password-toggle.active #eyeOpen {
+            display: block;
+        }
+
+        .password-toggle.active #eyeClosed {
+            display: none;
+        }
+
+        /* PESAN ERROR */
         .error-message {
             background: #fff0f0;
             color: #c0392b;
@@ -261,6 +340,7 @@
             margin-bottom: 20px;
         }
 
+        /* TOMBOL LOGIN */
         .login-button {
             width: 100%;
             height: 53px;
@@ -470,11 +550,13 @@
 
             </div>
 
-            <!-- KETERANGAN ADMIN DAN PEGAWAI -->
+            <!-- INFORMASI AKSES -->
             <div class="access-info">
                 <div class="access-icon">🔐</div>
+
                 <div>
                     <strong>Akses Admin & Pegawai</strong>
+
                     <small>
                         Gunakan akun yang telah diberikan oleh
                         administrator. Sistem akan mengarahkan
@@ -495,6 +577,7 @@
 
                 @csrf
 
+                <!-- USERNAME -->
                 <div class="form-group">
 
                     <label for="username">Username</label>
@@ -511,21 +594,64 @@
 
                 </div>
 
+                <!-- PASSWORD -->
                 <div class="form-group">
 
                     <label for="password">Kata Sandi</label>
 
-                    <input
-                        type="password"
-                        id="password"
-                        name="password"
-                        placeholder="Masukkan kata sandi Anda"
-                        autocomplete="current-password"
-                        required
-                    >
+                    <div class="password-wrapper">
+
+                        <input
+                            type="password"
+                            name="password"
+                            id="password"
+                            placeholder="Masukkan kata sandi"
+                            autocomplete="current-password"
+                            required
+                        >
+
+                        <!-- TOMBOL IKON MATA -->
+                        <button
+    type="button"
+    class="password-toggle"
+    id="togglePassword"
+    title="Lihat kata sandi"
+    aria-label="Lihat kata sandi"
+>
+    <!-- MATA TERBUKA -->
+    <svg id="eyeOpen"
+         xmlns="http://www.w3.org/2000/svg"
+         viewBox="0 0 24 24"
+         fill="none"
+         stroke="currentColor"
+         stroke-width="2"
+         stroke-linecap="round"
+         stroke-linejoin="round">
+        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+        <circle cx="12" cy="12" r="3"/>
+    </svg>
+
+    <!-- MATA DICORET -->
+    <svg id="eyeClosed"
+         xmlns="http://www.w3.org/2000/svg"
+         viewBox="0 0 24 24"
+         fill="none"
+         stroke="currentColor"
+         stroke-width="2"
+         stroke-linecap="round"
+         stroke-linejoin="round">
+        <path d="M3 3l18 18"/>
+        <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/>
+        <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7"/>
+        <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.5 0 2.8-.4 4-1"/>
+    </svg>
+</button>
+
+                    </div>
 
                 </div>
 
+                <!-- TOMBOL LOGIN -->
                 <button type="submit" class="login-button">
                     ➜ Masuk ke Dashboard
                 </button>
@@ -543,6 +669,55 @@
     </section>
 
 </div>
+
+<!-- JAVASCRIPT TOGGLE PASSWORD -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const password = document.getElementById('password');
+    const button = document.getElementById('togglePassword');
+
+    const eyeOpen = document.getElementById('eyeOpen');
+    const eyeClosed = document.getElementById('eyeClosed');
+
+    if (!password || !button || !eyeOpen || !eyeClosed) {
+        return;
+    }
+
+    // KONDISI AWAL: PASSWORD TERSEMBUNYI
+    password.type = 'password';
+    eyeOpen.style.display = 'none';
+    eyeClosed.style.display = 'block';
+
+    button.addEventListener('click', function () {
+
+        if (password.type === 'password') {
+
+            // TAMPILKAN PASSWORD
+            password.type = 'text';
+
+            // IKON MATA TERBUKA
+            eyeOpen.style.display = 'block';
+            eyeClosed.style.display = 'none';
+
+            button.title = 'Sembunyikan kata sandi';
+
+        } else {
+
+            // SEMBUNYIKAN PASSWORD
+            password.type = 'password';
+
+            // IKON MATA DICORET
+            eyeOpen.style.display = 'none';
+            eyeClosed.style.display = 'block';
+
+            button.title = 'Lihat kata sandi';
+        }
+
+    });
+
+});
+</script>
 
 </body>
 </html>
