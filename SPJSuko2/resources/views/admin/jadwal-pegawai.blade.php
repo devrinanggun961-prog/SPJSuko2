@@ -103,6 +103,40 @@
         font-size: 21px;
         font-weight: 700;
     }
+    .pencarian-jadwal {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: auto;
+    margin-left: 20px;
+}
+
+.pencarian-jadwal input {
+    width: 230px;
+    height: 38px;
+    box-sizing: border-box;
+    padding: 9px 12px;
+    border: 1px solid #dce3eb;
+    border-radius: 7px;
+    font-size: 13px;
+    outline: none;
+}
+
+.pencarian-jadwal input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37,99,235,.10);
+}
+
+@media(max-width:600px) {
+    .pencarian-jadwal {
+        width: 100%;
+        margin: 0;
+    }
+
+    .pencarian-jadwal input {
+        width: 100%;
+    }
+}
 
     .filter-bulan form {
         display: flex;
@@ -720,9 +754,18 @@
         <div class="filter-bulan">
 
             <div class="judul-bulan">
-                {{ $namaBulan[$awalBulan->month] }}
-                {{ $awalBulan->year }}
-            </div>
+    {{ $namaBulan[$awalBulan->month] }}
+    {{ $awalBulan->year }}
+</div>
+
+<div class="pencarian-jadwal">
+    <input
+        type="text"
+        id="cariNamaJadwal"
+        placeholder="⌕ Cari nama pegawai..."
+        autocomplete="off"
+    >
+</div>
 
             <form method="GET" action="{{ route('admin.jadwal-pegawai') }}">
 
@@ -1719,6 +1762,40 @@ document.addEventListener('DOMContentLoaded', function () {
     if (tabel) {
         tabel.scrollLeft = 0;
     }
+// =========================================
+// PENCARIAN NAMA PEGAWAI PADA TABEL JADWAL
+// =========================================
+
+const cariNamaJadwal = document.getElementById('cariNamaJadwal');
+
+cariNamaJadwal.addEventListener('input', function () {
+
+    const kataKunci = this.value
+        .toLocaleLowerCase('id')
+        .trim()
+        .replace(/\s+/g, ' ');
+
+    const semuaBaris = document.querySelectorAll(
+        '.calendar-table tbody tr'
+    );
+
+    semuaBaris.forEach(function (baris) {
+
+        const kolomNama = baris.querySelector('.col-nama-body');
+
+        // Baris pesan ketika belum ada data pegawai
+        if (!kolomNama) return;
+
+        const nama = kolomNama.textContent
+            .toLocaleLowerCase('id')
+            .trim()
+            .replace(/\s+/g, ' ');
+
+        baris.style.display = nama.includes(kataKunci) ? '' : 'none';
+
+    });
+
+});
 
     // =========================================
     // FUNGSI GLOBAL

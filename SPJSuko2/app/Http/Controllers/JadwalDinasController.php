@@ -12,7 +12,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 class JadwalDinasController extends Controller
 {
     // ==========================================
-    // TAMPILAN JADWAL
+    // TAMPILAN JADWAL ADMIN
     // ==========================================
 
     public function index(Request $request)
@@ -21,16 +21,11 @@ class JadwalDinasController extends Controller
 
         try {
             $awalBulan = Carbon::createFromFormat('!Y-m', $bulan);
-
-            if (!$awalBulan || $awalBulan->format('Y-m') !== $bulan) {
-                throw new \Exception('Bulan tidak valid');
-            }
         } catch (\Exception $e) {
             $awalBulan = now()->startOfMonth();
             $bulan = $awalBulan->format('Y-m');
         }
 
-        $awalBulan->startOfMonth();
         $akhirBulan = $awalBulan->copy()->endOfMonth();
 
         $pegawaiList = Pegawai::orderBy('nama')->get();
@@ -51,15 +46,13 @@ class JadwalDinasController extends Controller
 
         $jumlahHari = $awalBulan->daysInMonth;
 
-        $bulanSebelumnya = $awalBulan->copy()->subMonth()->format('Y-m');
-        $bulanBerikutnya = $awalBulan->copy()->addMonth()->format('Y-m');
+        $bulanSebelumnya = $awalBulan->copy()
+            ->subMonth()
+            ->format('Y-m');
 
-        $editKegiatan = null;
-
-        if ($request->filled('edit')) {
-            $editKegiatan = Kegiatan::with('pegawai')
-                ->findOrFail($request->query('edit'));
-        }
+        $bulanBerikutnya = $awalBulan->copy()
+            ->addMonth()
+            ->format('Y-m');
 
         return view('admin.jadwal-pegawai', compact(
             'pegawaiList',
@@ -69,14 +62,12 @@ class JadwalDinasController extends Controller
             'jumlahHari',
             'bulan',
             'bulanSebelumnya',
-            'bulanBerikutnya',
-            'editKegiatan'
+            'bulanBerikutnya'
         ));
     }
 
-
     // ==========================================
-    // SIMPAN JADWAL
+    // TAMBAH JADWAL ADMIN
     // ==========================================
 
     public function store(Request $request)
@@ -89,21 +80,52 @@ class JadwalDinasController extends Controller
             'lokasi' => 'required|string|max:255',
             'maksud' => 'nullable|string',
             'keterangan' => 'required|string|max:255',
-            'status' => 'required|in:terjadwal,belum_lengkap,lengkap,dibatalkan',
+            'status' => 'nullable|in:terjadwal,belum_lengkap,lengkap,dibatalkan',
             'pegawai_ids' => 'required|array|min:1',
-            'pegawai_ids.*' => 'required|exists:pegawai,id',
+            'pegawai_ids.*' => 'required|integer|distinct|exists:pegawai,id',
         ]);
 
-        // Tentukan shift berdasarkan jam mulai.
         $jamMulai = (int) substr($data['jam'], 0, 2);
         $data['shift'] = $jamMulai < 12 ? 'Pagi' : 'Siang';
+
+        $data['status'] = $data['status'] ?? 'terjadwal';
 
         $pegawaiIds = $data['pegawai_ids'];
         unset($data['pegawai_ids']);
 
-        $kegiatan = Kegiatan::create($data);
+        // Satu pegawai hanya boleh mendapat satu kegiatan pada tanggal dan shift yang sama.
+        // Shift berbeda (Pagi/Siang) tetap diperbolehkan.
+        if ($data['status'] !== 'dibatalkan') {
+            $namaBentrok = $this->namaPegawaiBentrok(
+                $data['tanggal'],
+                $data['shift'],
+                $pegawaiIds
+            );
 
-        $kegiatan->pegawai()->sync($pegawaiIds);
+            if ($namaBentrok->isNotEmpty()) {
+                return back()->withErrors([
+                    'pegawai_ids' => 'Pegawai berikut sudah memiliki kegiatan pada tanggal dan shift tersebut: '
+                        . $namaBentrok->join(', ')
+                        . '. Pilih pegawai lain atau gunakan shift yang berbeda.'
+                ])->withInput();
+            }
+        }
+
+        DB::transaction(function () use (&$kegiatan, $data, $pegawaiIds) {
+            $kegiatan = Kegiatan::create($data);
+            $kegiatan->pegawai()->sync($pegawaiIds);
+
+            // Surat Tugas dibuat otomatis dari data jadwal yang baru disimpan.
+            if ($kegiatan->jenis_keperluan === 'surat_tugas' && $kegiatan->status !== 'dibatalkan') {
+                $this->simpanDetailSuratOtomatis($kegiatan);
+            }
+        });
+
+        if ($kegiatan->jenis_keperluan === 'surat_tugas' && $kegiatan->status !== 'dibatalkan') {
+            return redirect()
+                ->route('admin.surat-tugas.preview', $kegiatan->id)
+                ->with('success', 'Jadwal berhasil disimpan dan Surat Tugas otomatis dibuat. Silakan periksa pratinjau sebelum mencetak atau mengunduh.');
+        }
 
         return redirect()
             ->route('admin.jadwal-pegawai', [
@@ -112,6 +134,99 @@ class JadwalDinasController extends Controller
             ->with('success', 'Jadwal kegiatan berhasil ditambahkan.');
     }
 
+    /**
+     * Membuat atau memperbarui data surat tugas dari form jadwal kegiatan.
+     * Nomor surat diambil dari field keterangan; pegawai, tanggal, jam, dan
+     * lokasi tetap dibaca dari relasi/data kegiatan saat surat ditampilkan.
+     */
+    private function simpanDetailSuratOtomatis(Kegiatan $kegiatan): void
+    {
+        $dasar = implode("\n", [
+            'A. Peraturan Menteri Keuangan Nomor 119 Tahun 2023 tanggal 10 November 2023 tentang Perubahan atas Peraturan Menteri Keuangan Nomor 113/PMK.05/2012 tentang Perjalanan Dinas Dalam Negeri Bagi Pejabat Negara, Pegawai Negeri, dan Pegawai Tidak Tetap.',
+            'B. Peraturan Daerah Kabupaten Wonosobo Nomor 12 Tahun 2025 tanggal 30 Desember 2025 tentang Anggaran Pendapatan dan Belanja Daerah Kabupaten Wonosobo Tahun 2026.',
+            'C. Peraturan Bupati Wonosobo Nomor 52 Tahun 2025 tanggal 30 Desember 2025 tentang Penjabaran Anggaran Pendapatan dan Belanja Daerah Kabupaten Wonosobo Tahun Anggaran 2026.',
+            'D. Peraturan Bupati Wonosobo Nomor 21 Tahun 2025 tanggal 3 Juli 2025 tentang Standar Satuan Harga dan Standar Biaya Umum Pemerintah Tahun Anggaran 2026.',
+        ]);
+
+        $tujuan = 'Melaksanakan kegiatan ' . $kegiatan->nama_kegiatan
+            . ' pada tanggal ' . Carbon::parse($kegiatan->tanggal)->translatedFormat('d F Y')
+            . ' pukul ' . substr((string) $kegiatan->jam, 0, 5)
+            . ' di ' . $kegiatan->lokasi . '.';
+
+        $detailLama = DB::table('surat_tugas_details')
+            ->where('kegiatan_id', $kegiatan->id)
+            ->first();
+
+        DB::table('surat_tugas_details')->updateOrInsert(
+            ['kegiatan_id' => $kegiatan->id],
+            [
+                'nomor_surat' => $kegiatan->keterangan,
+                'dasar_surat' => $dasar,
+                'tujuan_tugas' => $tujuan,
+                'tanggal_surat' => $detailLama->tanggal_surat ?? now()->toDateString(),
+                'updated_at' => now(),
+                'created_at' => $detailLama->created_at ?? now(),
+            ]
+        );
+    }
+
+    // ==========================================
+    // TAMPILAN JADWAL PEGAWAI
+    // ==========================================
+
+    public function pegawaiIndex(Request $request)
+    {
+        abort_unless(auth()->user()->role === 'pegawai', 403);
+
+        $bulan = $request->query('bulan', now()->format('Y-m'));
+
+        try {
+            $awalBulan = Carbon::createFromFormat('!Y-m', $bulan);
+        } catch (\Exception $e) {
+            $awalBulan = now()->startOfMonth();
+            $bulan = $awalBulan->format('Y-m');
+        }
+
+        $akhirBulan = $awalBulan->copy()->endOfMonth();
+
+        $pegawaiId = auth()->user()->pegawai_id;
+
+        abort_unless(
+            $pegawaiId,
+            403,
+            'Akun belum terhubung dengan data pegawai.'
+        );
+
+        $pegawaiList = Pegawai::where('id', $pegawaiId)->get();
+
+        $kegiatanList = Kegiatan::with('pegawai')
+            ->whereBetween('tanggal', [
+                $awalBulan->toDateString(),
+                $akhirBulan->toDateString()
+            ])
+            ->whereHas('pegawai', function ($query) use ($pegawaiId) {
+                $query->where('pegawai.id', $pegawaiId);
+            })
+            ->orderBy('tanggal')
+            ->orderBy('shift')
+            ->get();
+
+        $kegiatanPerTanggal = $kegiatanList->groupBy(function ($kegiatan) {
+            return Carbon::parse($kegiatan->tanggal)->format('Y-m-d')
+                . '|' . $kegiatan->shift;
+        });
+
+        $jumlahHari = $awalBulan->daysInMonth;
+
+        return view('pegawai.jadwal-pegawai', compact(
+            'bulan',
+            'awalBulan',
+            'akhirBulan',
+            'pegawaiList',
+            'kegiatanPerTanggal',
+            'jumlahHari'
+        ));
+    }
 
     // ==========================================
     // UPDATE JADWAL
@@ -129,18 +244,47 @@ class JadwalDinasController extends Controller
             'keterangan' => 'required|string|max:255',
             'status' => 'required|in:terjadwal,belum_lengkap,lengkap,dibatalkan',
             'pegawai_ids' => 'required|array|min:1',
-            'pegawai_ids.*' => 'required|exists:pegawai,id',
+            'pegawai_ids.*' => 'required|integer|distinct|exists:pegawai,id',
         ]);
 
-        // Shift otomatis mengikuti jam yang diinput.
         $jamMulai = (int) substr($data['jam'], 0, 2);
         $data['shift'] = $jamMulai < 12 ? 'Pagi' : 'Siang';
 
         $pegawaiIds = $data['pegawai_ids'];
         unset($data['pegawai_ids']);
 
-        $kegiatan->update($data);
-        $kegiatan->pegawai()->sync($pegawaiIds);
+        // Abaikan kegiatan yang sedang diedit agar tidak dianggap bentrok dengan dirinya sendiri.
+        if ($data['status'] !== 'dibatalkan') {
+            $namaBentrok = $this->namaPegawaiBentrok(
+                $data['tanggal'],
+                $data['shift'],
+                $pegawaiIds,
+                $kegiatan->id
+            );
+
+            if ($namaBentrok->isNotEmpty()) {
+                return back()->withErrors([
+                    'pegawai_ids' => 'Pegawai berikut sudah memiliki kegiatan lain pada tanggal dan shift tersebut: '
+                        . $namaBentrok->join(', ')
+                        . '. Pilih pegawai lain atau gunakan shift yang berbeda.'
+                ])->withInput();
+            }
+        }
+
+        DB::transaction(function () use ($kegiatan, $data, $pegawaiIds) {
+            $kegiatan->update($data);
+            $kegiatan->pegawai()->sync($pegawaiIds);
+
+            if ($kegiatan->jenis_keperluan === 'surat_tugas' && $kegiatan->status !== 'dibatalkan') {
+                $this->simpanDetailSuratOtomatis($kegiatan->fresh());
+            }
+        });
+
+        if ($kegiatan->jenis_keperluan === 'surat_tugas' && $kegiatan->status !== 'dibatalkan') {
+            return redirect()
+                ->route('admin.surat-tugas.preview', $kegiatan->id)
+                ->with('success', 'Jadwal berhasil diperbarui dan data Surat Tugas disinkronkan. Silakan periksa pratinjau.');
+        }
 
         return redirect()
             ->route('admin.jadwal-pegawai', [
@@ -149,6 +293,34 @@ class JadwalDinasController extends Controller
             ->with('success', 'Jadwal kegiatan berhasil diperbarui.');
     }
 
+    /**
+     * Mengembalikan nama pegawai yang sudah terdaftar pada kegiatan lain
+     * dengan tanggal dan shift yang sama. Kegiatan dibatalkan tidak dihitung.
+     */
+    private function namaPegawaiBentrok(string $tanggal, string $shift, array $pegawaiIds, ?int $kecualiKegiatanId = null)
+    {
+        $kegiatanBentrok = Kegiatan::query()
+            ->whereDate('tanggal', $tanggal)
+            ->where('shift', $shift)
+            ->where('status', '!=', 'dibatalkan')
+            ->when($kecualiKegiatanId, function ($query) use ($kecualiKegiatanId) {
+                $query->where('id', '!=', $kecualiKegiatanId);
+            })
+            ->whereHas('pegawai', function ($query) use ($pegawaiIds) {
+                $query->whereIn('pegawai.id', $pegawaiIds);
+            })
+            ->with(['pegawai' => function ($query) use ($pegawaiIds) {
+                $query->whereIn('pegawai.id', $pegawaiIds);
+            }])
+            ->get();
+
+        return $kegiatanBentrok
+            ->flatMap(function ($kegiatan) {
+                return $kegiatan->pegawai->pluck('nama');
+            })
+            ->unique()
+            ->values();
+    }
 
     // ==========================================
     // HAPUS JADWAL
@@ -166,7 +338,6 @@ class JadwalDinasController extends Controller
             ->with('success', 'Jadwal berhasil dihapus.');
     }
 
-
     // ==========================================
     // PREVIEW SURAT
     // ==========================================
@@ -180,7 +351,6 @@ class JadwalDinasController extends Controller
             $this->dataSurat($kegiatan)
         );
     }
-
 
     // ==========================================
     // DOWNLOAD SATU SURAT
@@ -200,7 +370,6 @@ class JadwalDinasController extends Controller
         );
     }
 
-
     // ==========================================
     // DATA TEMPLATE SURAT
     // ==========================================
@@ -212,9 +381,15 @@ class JadwalDinasController extends Controller
         $logoPemkab = public_path('images/wonosobo.png');
         $logoPuskesmas = public_path('images/pkm.png');
 
+        // Gunakan detail surat yang sama untuk halaman preview dan seluruh jalur PDF.
+        // Dengan demikian nomor, dasar, dan tanggal surat tidak berbeda antarhalaman.
+        $surat = DB::table('surat_tugas_details')
+            ->where('kegiatan_id', $kegiatan->id)
+            ->first();
+
         return [
             'kegiatan' => $kegiatan,
-            'surat' => null,
+            'surat' => $surat,
 
             'logoPemkab' => file_exists($logoPemkab)
                 ? 'data:image/png;base64,' . base64_encode(file_get_contents($logoPemkab))
@@ -226,7 +401,6 @@ class JadwalDinasController extends Controller
         ];
     }
 
-
     // ==========================================
     // DOWNLOAD SURAT PER ORANG
     // ==========================================
@@ -235,15 +409,12 @@ class JadwalDinasController extends Controller
     {
         $request->validate([
             'pegawai_id' => 'required|exists:pegawai,id',
-
             'jenis' => 'nullable|in:semua,surat_tugas,perjalanan_dinas,hasil_pyd,laporan_hasil,kegiatan',
-
             'jenis_surat' => 'nullable|in:semua,surat_tugas,perjalanan_dinas,hasil_pyd,laporan_hasil,kegiatan',
         ]);
 
         $pegawaiId = $request->pegawai_id;
 
-        // Ambil ID kegiatan dari tabel penghubung.
         $idKegiatan = DB::table('kegiatan_pegawai')
             ->where('pegawai_id', $pegawaiId)
             ->select('kegiatan_id');
@@ -251,11 +422,9 @@ class JadwalDinasController extends Controller
         $querySemua = Kegiatan::query()
             ->whereIn('id', $idKegiatan);
 
-        // Tentukan jenis surat.
         $jenis = $request->input('jenis_surat')
             ?: $request->input('jenis', 'semua');
 
-        // Periksa apakah pegawai mempunyai jadwal.
         if (!(clone $querySemua)->exists()) {
             return back()->with(
                 'error',
@@ -263,18 +432,15 @@ class JadwalDinasController extends Controller
             );
         }
 
-        // Ambil jadwal beserta relasi pegawai.
         $query = Kegiatan::with('pegawai')
             ->whereIn('id', $idKegiatan);
 
-        // Filter berdasarkan jenis surat.
         $this->filterJenis($query, $jenis);
 
-        // Periksa hasil filter.
         if (!(clone $query)->exists()) {
             return back()->with(
                 'error',
-                'Jadwal pegawai ditemukan, tetapi tidak ada jadwal dengan jenis surat yang dipilih. Coba pilih Semua Jenis Surat.'
+                'Tidak ada jadwal dengan jenis surat yang dipilih.'
             );
         }
 
@@ -283,7 +449,6 @@ class JadwalDinasController extends Controller
             'Surat-Pegawai-' . $pegawaiId
         );
     }
-
 
     // ==========================================
     // DOWNLOAD SURAT PER BULAN
@@ -311,7 +476,6 @@ class JadwalDinasController extends Controller
         );
     }
 
-
     // ==========================================
     // DOWNLOAD SURAT PER TAHUN
     // ==========================================
@@ -334,7 +498,6 @@ class JadwalDinasController extends Controller
             'Surat-Tahun-' . $request->tahun
         );
     }
-
 
     // ==========================================
     // FILTER JENIS SURAT
@@ -363,7 +526,6 @@ class JadwalDinasController extends Controller
         $query->where('jenis_keperluan', $jenis);
     }
 
-
     // ==========================================
     // MEMBUAT ZIP BERISI PDF
     // ==========================================
@@ -386,7 +548,7 @@ class JadwalDinasController extends Controller
         if (!class_exists(\ZipArchive::class)) {
             return back()->with(
                 'error',
-                'Ekstensi PHP ZIP belum aktif. Aktifkan extension=zip di php.ini Laragon.'
+                'Ekstensi PHP ZIP belum aktif.'
             );
         }
 
@@ -412,7 +574,6 @@ class JadwalDinasController extends Controller
 
         try {
             foreach ($kegiatanList as $kegiatan) {
-
                 $pdf = Pdf::loadView(
                     'admin.surat-tugas-preview',
                     $this->dataSurat($kegiatan)
@@ -427,9 +588,7 @@ class JadwalDinasController extends Controller
             }
 
             $zip->close();
-
         } catch (\Throwable $e) {
-
             $zip->close();
             @unlink($zipPath);
 

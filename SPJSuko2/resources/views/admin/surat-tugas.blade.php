@@ -36,28 +36,71 @@
 
     <style>
         @page {
-            size: A4 portrait;
-            margin: 2cm 2cm 2cm 2cm;
-        }
+    size: A4 portrait;
+    margin: 12mm 18mm;
+}
 
-        * {
-            box-sizing: border-box;
-        }
+body {
+    margin: 0;
+    padding: 0;
+    background: white;
+    font-family: Calibri, Arial, sans-serif;
+    color: #000;
+}
 
-        body {
-            font-family: "Times New Roman", serif;
-            font-size: 12pt;
-            color: #000;
-            line-height: 1.35;
-            margin: 0;
-        }
+.kertas {
+    width: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    background: white;
+    box-shadow: none;
+    font-size: 10.5pt;
+    line-height: 1.2;
+}
 
-        .halaman {
-            width: 100%;
-            min-height: 25.7cm;
-            position: relative;
-        }
+.toolbar,
+.tombol-cetak {
+    display: none;
+}
 
+.kop {
+    min-height: 80px;
+}
+
+.garis-kop {
+    margin: 5px 0 12px;
+}
+
+.nomor {
+    margin-bottom: 15px;
+}
+
+.isi p {
+    margin-bottom: 7px;
+}
+
+.dasar {
+    margin-top: 5px;
+    margin-bottom: 10px;
+}
+
+.daftar-pegawai {
+    margin-top: 7px;
+    margin-bottom: 10px;
+}
+
+.pegawai-item {
+    margin-bottom: 7px;
+}
+
+.ttd {
+    margin-top: 20px;
+}
+
+.nama-kepala {
+    margin-top: 45px;
+}
         .kop {
             width: 100%;
             border-bottom: 3px solid #000;

@@ -462,14 +462,6 @@
             <div class="feature-grid">
 
                 <div class="feature-card">
-                    <div class="feature-icon">📋</div>
-                    <div>
-                        <strong>Surat Perintah Tugas</strong>
-                        <small>Pengelolaan surat tugas pegawai</small>
-                    </div>
-                </div>
-
-                <div class="feature-card">
                     <div class="feature-icon">📅</div>
                     <div>
                         <strong>Jadwal Pegawai</strong>
@@ -490,14 +482,6 @@
                     <div>
                         <strong>Dokumen Digital</strong>
                         <small>Pembuatan dokumen surat tugas</small>
-                    </div>
-                </div>
-
-                <div class="feature-card">
-                    <div class="feature-icon">📊</div>
-                    <div>
-                        <strong>Monitoring Kegiatan</strong>
-                        <small>Pemantauan kegiatan dan jadwal</small>
                     </div>
                 </div>
 

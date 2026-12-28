@@ -498,9 +498,9 @@ body.sidebar-collapsed .main {
 
                 <div class="admin-menu" id="adminMenu">
 
-                    <form action="{{ route('logout') }}" method="POST">
-                        @csrf
-                        <button type="submit">Logout</button>
+                    <form action="{{ route('admin.logout') }}" method="POST">
+                    @csrf
+                    <button type="submit">Logout</button>
                     </form>
 
                 </div>
