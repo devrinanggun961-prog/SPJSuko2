@@ -67,6 +67,26 @@ class JadwalDinasController extends Controller
     }
 
     // ==========================================
+    // DAFTAR SEMUA JADWAL KEGIATAN ADMIN
+    // ==========================================
+
+    public function semuaJadwal()
+    {
+        // Tampilkan semua kegiatan yang tidak dibatalkan,
+        // termasuk kegiatan yang sudah, sedang, atau akan dilaksanakan.
+        $kegiatanList = Kegiatan::with('pegawai')
+            ->where(function ($query) {
+                $query->whereNull('status')
+                    ->orWhere('status', '!=', 'dibatalkan');
+            })
+            ->orderByDesc('tanggal')
+            ->orderBy('jam')
+            ->get();
+
+        return view('admin.semua-jadwal', compact('kegiatanList'));
+    }
+
+    // ==========================================
     // TAMBAH JADWAL ADMIN
     // ==========================================
 

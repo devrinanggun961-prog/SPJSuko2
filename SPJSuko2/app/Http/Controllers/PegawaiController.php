@@ -10,22 +10,24 @@ class PegawaiController extends Controller
     /**
      * Menampilkan daftar pegawai dengan urutan jabatan.
      */
-    public function index()
-    {
-        $pegawaiList = Pegawai::query()
-            ->orderByRaw("
-                CASE
-                    WHEN LOWER(COALESCE(jabatan, '')) LIKE '%dokter%' THEN 1
-                    WHEN LOWER(COALESCE(jabatan, '')) LIKE '%perawat%' THEN 2
-                    WHEN LOWER(COALESCE(jabatan, '')) LIKE '%bidan%' THEN 3
-                    ELSE 4
-                END
-            ")
-            ->orderBy('nama', 'asc')
-            ->get();
+    
+public function index()
+{
+    $pegawaiList = Pegawai::with('kegiatan')
+        ->orderByRaw("
+            CASE
+                WHEN LOWER(COALESCE(jabatan, '')) LIKE '%dokter%' THEN 1
+                WHEN LOWER(COALESCE(jabatan, '')) LIKE '%perawat%' THEN 2
+                WHEN LOWER(COALESCE(jabatan, '')) LIKE '%bidan%' THEN 3
+                ELSE 4
+            END
+        ")
+        ->orderBy('nama', 'asc')
+        ->get();
 
-        return view('admin.data-pegawai', compact('pegawaiList'));
-    }
+    return view('admin.data-pegawai', compact('pegawaiList'));
+}
+
 
     /**
      * Menambahkan pegawai baru.

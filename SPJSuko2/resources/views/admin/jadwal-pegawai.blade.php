@@ -91,11 +91,11 @@
 
     .filter-bulan {
         display: flex;
-        justify-content: space-between;
+        justify-content: flex-start;
         align-items: center;
         flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 18px;
+        gap: 10px;
+        margin-bottom: 8px;
     }
 
     .judul-bulan {
@@ -107,8 +107,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-right: auto;
-    margin-left: 20px;
+    margin-right: 0;
+    margin-left: 10px;
 }
 
 .pencarian-jadwal input {
@@ -141,10 +141,10 @@
     .filter-bulan form {
         display: flex;
         align-items: center;
-        justify-content: flex-end;
+        justify-content: flex-start;
         flex-wrap: wrap;
         gap: 8px;
-        margin: 0;
+        margin: 0 0 0 130px;
     }
 
     .filter-bulan input {
@@ -174,6 +174,13 @@
         font-weight: 600;
         white-space: nowrap;
         text-decoration: none;
+    }
+
+    /* Samakan lebar tombol Tambah dan Lihat Semua Jadwal */
+    .btn-tambah-jadwal {
+        width: 191px;
+        min-width: 191px;
+        box-sizing: border-box;
     }
 
     .btn-jadwal:hover,
@@ -208,13 +215,46 @@
         box-shadow: 0 4px 10px rgba(30,91,145,.2);
     }
 
+    /* TOMBOL LIHAT SEMUA JADWAL */
+    .tambah-jadwal-group {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    .btn-lihat-semua {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 191px;
+        min-width: 191px;
+        height: 38px;
+        box-sizing: border-box;
+        padding: 0 15px;
+        border: none;
+        border-radius: 7px;
+        background: #1e5b91;
+        color: #fff !important;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none !important;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: .2s;
+    }
+
+    .btn-lihat-semua:hover {
+        background: #164570;
+    }
+
     /* LEGENDA */
 
     .legenda {
         display: flex;
         flex-wrap: wrap;
         gap: 18px;
-        margin-bottom: 16px;
+        margin-bottom: 10px;
     }
 
     .legenda-item {
@@ -708,6 +748,7 @@
             width: 100%;
             justify-content: flex-start;
             flex-wrap: wrap;
+            margin-left: 0;
         }
 
         .filter-bulan input {
@@ -778,11 +819,13 @@
                     Tampilkan
                 </button>
 
-                <button type="button"
-                        class="btn-tambah-jadwal"
-                        onclick="bukaTambah()">
-                    ＋ Tambah Jadwal Kegiatan
-                </button>
+                <div class="tambah-jadwal-group">
+                    <button type="button"
+                            class="btn-tambah-jadwal"
+                            onclick="bukaTambah()">
+                        ＋ Tambah Jadwal Kegiatan
+                    </button>
+                </div>
 
             </form>
         </div>

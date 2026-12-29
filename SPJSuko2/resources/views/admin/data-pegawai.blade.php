@@ -292,6 +292,70 @@
             padding: 15px;
         }
     }
+
+/* TOMBOL LIHAT KEGIATAN */
+
+.btn-lihat {
+    background: #0f766e;
+    color: white;
+}
+
+.btn-lihat:hover {
+    background: #115e59;
+}
+
+/* MODAL RIWAYAT KEGIATAN */
+
+.modal-kegiatan {
+    display: none;
+    position: fixed;
+    z-index: 10000;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.6);
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+}
+
+.modal-kegiatan.aktif {
+    display: flex;
+}
+
+.modal-kegiatan-content {
+    background: white;
+    width: 100%;
+    max-width: 850px;
+    max-height: 85vh;
+    overflow-y: auto;
+    border-radius: 13px;
+    box-shadow: 0 15px 40px rgba(0,0,0,.2);
+}
+
+.tabel-kegiatan {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 650px;
+}
+
+.tabel-kegiatan th,
+.tabel-kegiatan td {
+    padding: 12px;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+    font-size: 13px;
+}
+
+.tabel-kegiatan th {
+    background: #f1f5f9;
+    color: #334155;
+}
+
+.kegiatan-kosong {
+    text-align: center !important;
+    color: #64748b;
+    padding: 25px !important;
+}
+
 </style>
 
 <div class="pegawai-container">
@@ -430,6 +494,16 @@
                             <td>
                                 <div class="aksi">
 
+{{-- LIHAT KEGIATAN --}}
+<button
+    type="button"
+    class="btn btn-lihat"
+    onclick="bukaModalKegiatan('modalKegiatan{{ $item->id }}')"
+>
+    Lihat
+</button>
+
+
                                     {{-- EDIT --}}
                                     <button
                                         type="button"
@@ -488,6 +562,117 @@
     </div>
 
 </div>
+
+{{-- MODAL RIWAYAT KEGIATAN PEGAWAI --}}
+@foreach($pegawaiList as $item)
+
+<div
+    id="modalKegiatan{{ $item->id }}"
+    class="modal-kegiatan"
+>
+    <div class="modal-kegiatan-content">
+
+        <div class="modal-header">
+            <div>
+                <h3>Riwayat Kegiatan Pegawai</h3>
+                <div style="font-size:13px; color:#64748b; margin-top:5px;">
+                    {{ $item->nama }}
+                </div>
+            </div>
+
+            <button
+                type="button"
+                class="btn-close"
+                onclick="tutupModalKegiatan('modalKegiatan{{ $item->id }}')"
+            >
+                &times;
+            </button>
+        </div>
+
+        <div class="modal-body">
+
+            <p style="font-size:13px; color:#64748b; margin-top:0;">
+                Total kegiatan yang diikuti:
+                <strong>{{ $item->kegiatan->count() }} kegiatan</strong>
+            </p>
+
+            <div class="table-wrap">
+
+                <table class="tabel-kegiatan">
+
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Nama Kegiatan</th>
+                            <th>Jenis Kegiatan</th>
+                            <th>Tanggal</th>
+                            <th>Waktu</th>
+                            <th>Lokasi</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @forelse($item->kegiatan->sortBy('tanggal') as $kegiatan)
+
+                            <tr>
+                                <td>{{ $loop->iteration }}</td>
+
+                                <td>
+                                    {{ $kegiatan->nama_kegiatan ?: '-' }}
+                                </td>
+
+                                <td>
+                                    {{ ucwords(str_replace('_', ' ', $kegiatan->jenis_keperluan ?? '-')) }}
+                                </td>
+
+                                <td>
+                                    {{ $kegiatan->tanggal
+                                        ? \Carbon\Carbon::parse($kegiatan->tanggal)->translatedFormat('d F Y')
+                                        : '-' }}
+                                </td>
+
+                                <td>
+                                    {{ $kegiatan->jam ?: '-' }}
+                                </td>
+
+                                <td>
+                                    {{ $kegiatan->lokasi ?: '-' }}
+                                </td>
+                            </tr>
+
+                        @empty
+
+                            <tr>
+                                <td colspan="6" class="kegiatan-kosong">
+                                    Pegawai ini belum memiliki riwayat kegiatan.
+                                </td>
+                            </tr>
+
+                        @endforelse
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+        <div class="modal-footer">
+            <button
+                type="button"
+                class="btn btn-batal"
+                onclick="tutupModalKegiatan('modalKegiatan{{ $item->id }}')"
+            >
+                Tutup
+            </button>
+        </div>
+
+    </div>
+</div>
+
+@endforeach
 
 {{-- MODAL EDIT PEGAWAI --}}
 <div id="modalEdit" class="modal-edit">
@@ -696,12 +881,46 @@ document.getElementById('modalEdit')
 // TUTUP MODAL DENGAN ESCAPE
 // =====================================
 
-document.addEventListener('keydown', function(event) {
 
+document.addEventListener('keydown', function(event) {
     if (event.key === 'Escape') {
         tutupModalEdit();
-    }
 
+        document.querySelectorAll('.modal-kegiatan.aktif')
+            .forEach(function(modal) {
+                modal.classList.remove('aktif');
+            });
+    }
+});
+
+
+// =====================================
+// MODAL RIWAYAT KEGIATAN PEGAWAI
+// =====================================
+
+function bukaModalKegiatan(id) {
+    const modal = document.getElementById(id);
+
+    if (modal) {
+        modal.classList.add('aktif');
+    }
+}
+
+function tutupModalKegiatan(id) {
+    const modal = document.getElementById(id);
+
+    if (modal) {
+        modal.classList.remove('aktif');
+    }
+}
+
+// Tutup modal jika area luar diklik
+document.querySelectorAll('.modal-kegiatan').forEach(function(modal) {
+    modal.addEventListener('click', function(event) {
+        if (event.target === this) {
+            this.classList.remove('aktif');
+        }
+    });
 });
 
 </script>

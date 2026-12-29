@@ -134,6 +134,12 @@ Route::middleware(['auth:admin'])->group(function () {
         'index'
     ])->name('admin.jadwal-pegawai');
 
+    // DAFTAR SEMUA JADWAL KEGIATAN
+    Route::get('/admin/semua-jadwal', [
+        JadwalDinasController::class,
+        'semuaJadwal'
+    ])->name('admin.semua-jadwal');
+
     Route::post('/admin/jadwal-pegawai', [
         JadwalDinasController::class,
         'store'
