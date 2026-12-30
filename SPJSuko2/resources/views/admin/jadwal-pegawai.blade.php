@@ -176,7 +176,7 @@
         text-decoration: none;
     }
 
-    /* Samakan lebar tombol Tambah dan Lihat Semua Jadwal */
+    /* Samakan lebar tombol Tambah */
     .btn-tambah-jadwal {
         width: 191px;
         min-width: 191px;
@@ -199,7 +199,7 @@
         box-sizing: border-box;
         background: #1e5b91;
         color: #fff !important;
-        padding: 0 15px;
+        padding: 0 15px ;
         border-radius: 7px;
         text-decoration: none !important;
         font-size: 13px;
