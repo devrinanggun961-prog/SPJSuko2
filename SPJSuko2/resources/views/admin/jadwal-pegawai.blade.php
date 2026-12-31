@@ -103,18 +103,24 @@
         color: #123b64;
         font-size: 21px;
         font-weight: 700;
+        flex: 0 0 auto;
+        white-space: nowrap;
     }
 
     .pencarian-jadwal {
         display: flex;
         align-items: center;
         gap: 8px;
-        margin-right: 0;
-        margin-left: 10px;
+        /* Pencarian boleh mengecil agar seluruh toolbar tetap sejajar. */
+        flex: 1 1 150px;
+        min-width: 140px;
+        max-width: 230px;
+        margin: 0;
     }
 
     .pencarian-jadwal input {
-        width: 230px;
+        width: 100%;
+        min-width: 0;
         height: 38px;
         box-sizing: border-box;
         padding: 9px 12px;
@@ -132,6 +138,8 @@
     @media(max-width:600px) {
         .pencarian-jadwal {
             width: 100%;
+            flex: 0 0 auto;
+            max-width: none;
             margin: 0;
         }
 
@@ -143,10 +151,18 @@
     .filter-bulan form {
         display: flex;
         align-items: center;
-        justify-content: flex-start;
+        justify-content: flex-end;
         flex-wrap: wrap;
         gap: 8px;
-        margin: 0 0 0 130px;
+        flex: 0 0 auto;
+        max-width: 100%;
+        /* Pilihan bulan dan seluruh tombol rata kanan tanpa margin tetap. */
+        margin: 0 0 0 auto;
+    }
+
+    .filter-bulan form input[type="month"] {
+        width: 150px;
+        min-width: 140px;
     }
 
     .filter-bulan input {
