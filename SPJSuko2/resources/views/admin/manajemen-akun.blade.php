@@ -133,116 +133,132 @@
         </form>
     </div>
 
-    {{-- DAFTAR AKUN PENGGUNA --}}
-    <div class="table-wrap">
+    
+{{-- DAFTAR AKUN PENGGUNA --}}
+<div class="table-wrap">
 
-        <h3 style="padding:15px 15px 0;">
-            Daftar Akun Pengguna
-        </h3>
-        <p style="padding:0 15px;color:#64748b;font-size:13px;">Perubahan username dan password yang dilakukan pegawai maupun admin akan tercatat otomatis di sini. Password asli tidak ditampilkan demi keamanan.</p>
+    <h3 style="padding:15px 15px 0;">
+        Daftar Akun Pengguna
+    </h3>
 
-        <div style="overflow-x:auto; padding:0 15px 15px;">
+    <p style="padding:0 15px;color:#64748b;font-size:13px;">
+        Password asli tidak ditampilkan demi keamanan.
+    </p>
 
-            <table style="width:100%; border-collapse:collapse;">
+    <div style="overflow-x:auto; padding:0 15px 15px;">
 
-                <thead>
+        <table style="width:100%; border-collapse:collapse;">
+
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>Nama Pengguna</th>
+                    <th>Username</th>
+                    <th>Password</th>
+                    <th>Role</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @forelse($akun as $index => $user)
+
                     <tr>
-                        <th>No</th>
-                        <th>Nama Pengguna</th>
-                        <th>Username</th>
-                        <th>Password</th>
-                        <th>Username Terakhir Diubah</th>
-                        <th>Password Terakhir Diubah</th>
-                        <th>Role</th>
-                        <th>Aksi</th>
+
+                        <td>{{ $index + 1 }}</td>
+
+                        <td>{{ $user->name }}</td>
+
+                        <td>{{ $user->email }}</td>
+
+                        {{-- PASSWORD --}}
+                        <td style="color:#64748b;">
+                            Tersimpan
+                        </td>
+
+                        {{-- ROLE --}}
+                        <td>
+                            {{ ucfirst($user->role) }}
+                        </td>
+
+                        
+{{-- AKSI --}}
+<td style="white-space:nowrap;">
+
+    @if($user->role === 'admin')
+
+        @if($user->id === auth()->id())
+
+            {{-- ADMINISTRATOR UTAMA: HANYA EDIT --}}
+            <button type="button"
+                class="btn-edit-akun"
+                data-name="{{ $user->name }}"
+                data-username="{{ $user->email }}"
+                data-url="{{ route('admin.manajemen-akun.update', $user->id) }}"
+                style="background:#2563eb; color:white; padding:7px 12px; border:none; border-radius:5px; cursor:pointer;">
+                ✏️ Edit
+            </button>
+
+        @else
+
+            <span style="color:#64748b;">
+                Akun Admin Lain
+            </span>
+
+        @endif
+
+    @else
+
+        {{-- PEGAWAI: EDIT DAN HAPUS --}}
+        <button type="button"
+            class="btn-edit-akun"
+            data-name="{{ $user->name }}"
+            data-username="{{ $user->email }}"
+            data-url="{{ route('admin.manajemen-akun.update', $user->id) }}"
+            style="background:#2563eb; color:white; padding:7px 12px; border:none; border-radius:5px; cursor:pointer;">
+            ✏️ Edit
+        </button>
+
+        <form action="{{ route('admin.manajemen-akun.destroy', $user->id) }}"
+            method="POST"
+            style="display:inline;"
+            onsubmit="return confirm('Yakin ingin menghapus akun pegawai ini?')">
+
+            @csrf
+            @method('DELETE')
+
+            <button type="submit"
+                style="background:#dc2626; color:white; padding:7px 12px; border:none; border-radius:5px; cursor:pointer;">
+                🗑 Hapus
+            </button>
+
+        </form>
+
+    @endif
+
+</td>
+
+
                     </tr>
-                </thead>
 
-                <tbody>
+                @empty
 
-                    @forelse($akun as $index => $user)
-                        <tr>
+                    <tr>
+                        <td colspan="6" style="text-align:center; padding:20px;">
+                            Belum ada data akun pengguna.
+                        </td>
+                    </tr>
 
-                            <td>{{ $index + 1 }}</td>
+                @endforelse
 
-                            <td>{{ $user->name }}</td>
+            </tbody>
 
-                            <td>{{ $user->email }}</td>
+        </table>
 
-                            {{-- PASSWORD --}}
-                            <td style="color:#64748b;">
-                                Tersimpan
-                            </td>
-
-                            <td style="font-size:12px;color:#64748b;">
-                                {{ $user->username_changed_at ? $user->username_changed_at->format('d/m/Y H:i') : 'Belum ada catatan' }}
-                            </td>
-
-                            <td style="font-size:12px;color:#64748b;">
-                                {{ $user->password_changed_at ? $user->password_changed_at->format('d/m/Y H:i') : 'Belum ada catatan' }}
-                            </td>
-
-                            {{-- ROLE --}}
-                            <td>
-                                {{ ucfirst($user->role) }}
-                            </td>
-
-                            {{-- AKSI --}}
-                            <td style="white-space:nowrap;">
-
-                                @if($user->role === 'pegawai' || ($user->role === 'admin' && $user->id === auth()->id()))
-
-                                    <button type="button"
-                                        class="btn-edit-akun"
-                                        data-name="{{ $user->name }}"
-                                        data-username="{{ $user->email }}"
-                                        data-url="{{ route('admin.manajemen-akun.update', $user->id) }}"
-                                        style="background:#2563eb; color:white; padding:7px 12px; border:none; border-radius:5px; cursor:pointer;">
-                                        ✏️ Edit
-                                    </button>
-
-                                    <form action="{{ route('admin.manajemen-akun.destroy', $user->id) }}"
-                                        method="POST"
-                                        style="display:inline;"
-                                        onsubmit="return confirm('{{ $user->role === 'admin' ? 'PERINGATAN: Anda akan menghapus akun Admin sendiri dan otomatis keluar dari aplikasi. Lanjutkan?' : 'Yakin ingin menghapus akun pegawai ini?' }}')">
-
-                                        @csrf
-                                        @method('DELETE')
-
-                                        <button type="submit"
-                                            style="background:#dc2626; color:white; padding:7px 12px; border:none; border-radius:5px; cursor:pointer;">
-                                            🗑 {{ $user->role === 'admin' ? 'Hapus Akun Saya' : 'Hapus' }}
-                                        </button>
-
-                                    </form>
-
-                                @else
-
-                                    <span style="color:#64748b;">
-                                        Akun Admin Lain
-                                    </span>
-
-                                @endif
-
-                            </td>
-
-                        </tr>
-
-                    @empty
-                        <tr>
-                            <td colspan="8" style="text-align:center; padding:20px;">
-                                Belum ada data akun pengguna.
-                            </td>
-                        </tr>
-                    @endforelse
-
-                </tbody>
-            </table>
-
-        </div>
     </div>
-
 </div>
+
 
 {{-- MODAL EDIT AKUN PEGAWAI --}}
 <div id="modalEditAkun"

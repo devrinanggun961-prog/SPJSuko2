@@ -90,6 +90,31 @@ class JadwalDinasController extends Controller
     // TAMBAH JADWAL ADMIN
     // ==========================================
 
+// ==========================================
+// HALAMAN TAMBAH JADWAL PEGAWAI
+// ==========================================
+
+public function create(Request $request)
+{
+    $pegawaiList = Pegawai::orderBy('nama')->get();
+
+    $tanggal = $request->query(
+        'tanggal',
+        now()->toDateString()
+    );
+
+    $shift = $request->query('shift', 'Pagi');
+
+    $pegawaiId = $request->query('pegawai_id');
+
+    return view('admin.jadwal-form', compact(
+        'pegawaiList',
+        'tanggal',
+        'shift',
+        'pegawaiId'
+    ));
+}
+
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -347,16 +372,24 @@ class JadwalDinasController extends Controller
     // ==========================================
 
     public function destroy(Kegiatan $kegiatan)
-    {
-        $bulan = Carbon::parse($kegiatan->tanggal)->format('Y-m');
+{
+    $bulan = Carbon::parse($kegiatan->tanggal)->format('Y-m');
+
+    DB::transaction(function () use ($kegiatan) {
+
+        DB::table('surat_tugas_details')
+            ->where('kegiatan_id', $kegiatan->id)
+            ->delete();
 
         $kegiatan->pegawai()->detach();
-        $kegiatan->delete();
 
-        return redirect()
-            ->route('admin.jadwal-pegawai', ['bulan' => $bulan])
-            ->with('success', 'Jadwal berhasil dihapus.');
-    }
+        $kegiatan->delete();
+    });
+
+    return redirect()
+        ->route('admin.jadwal-pegawai', ['bulan' => $bulan])
+        ->with('success', 'Jadwal kegiatan dan dokumen terkait berhasil dihapus.');
+}
 
     // ==========================================
     // PREVIEW SURAT

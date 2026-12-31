@@ -1,4 +1,4 @@
-```blade
+
 @extends('layouts.admin')
 
 @section('title', 'Dokumen Digital')
@@ -12,10 +12,44 @@
 
     <p>Penyimpanan dan pencarian dokumen perjalanan dinas pegawai.</p>
 
+    {{-- PESAN BERHASIL --}}
+    @if(session('success'))
+        <div style="
+            padding:12px 16px;
+            background:#dcfce7;
+            color:#166534;
+            border:1px solid #86efac;
+            border-radius:7px;
+            margin:15px 0;
+        ">
+            {{ session('success') }}
+        </div>
+    @endif
+
+    {{-- PESAN ERROR --}}
+    @if($errors->any())
+        <div style="
+            padding:12px 16px;
+            background:#fee2e2;
+            color:#991b1b;
+            border:1px solid #fca5a5;
+            border-radius:7px;
+            margin:15px 0;
+        ">
+            {{ $errors->first() }}
+        </div>
+    @endif
+
+
     {{-- PENCARIAN DAN FILTER --}}
     <form method="GET"
           action="{{ route('admin.dokumentasi-kegiatan') }}"
-          style="display:flex; gap:10px; margin:25px 0; flex-wrap:wrap;">
+          style="
+              display:flex;
+              gap:10px;
+              margin:25px 0;
+              flex-wrap:wrap;
+          ">
 
         <input
             type="text"
@@ -43,21 +77,27 @@
                 min-width:170px;
             "
         >
-            <option value="semua" {{ $jenisTerpilih == 'semua' || $jenisTerpilih == '' ? 'selected' : '' }}>
+
+            <option value="semua"
+                {{ $jenisTerpilih == 'semua' || $jenisTerpilih == '' ? 'selected' : '' }}>
                 Semua Dokumen
             </option>
 
-            <option value="surat_tugas" {{ $jenisTerpilih == 'surat_tugas' ? 'selected' : '' }}>
+            <option value="surat_tugas"
+                {{ $jenisTerpilih == 'surat_tugas' ? 'selected' : '' }}>
                 Surat Tugas
             </option>
 
-            <option value="sppd" {{ $jenisTerpilih == 'sppd' ? 'selected' : '' }}>
+            <option value="sppd"
+                {{ $jenisTerpilih == 'sppd' ? 'selected' : '' }}>
                 Perjalanan Dinas
             </option>
 
-            <option value="pyd" {{ $jenisTerpilih == 'pyd' ? 'selected' : '' }}>
+            <option value="pyd"
+                {{ $jenisTerpilih == 'pyd' ? 'selected' : '' }}>
                 Hasil Perjalanan
             </option>
+
         </select>
 
         <button
@@ -75,6 +115,7 @@
         </button>
 
     </form>
+
 
     {{-- TABEL DOKUMEN --}}
     <div class="table-wrap">
@@ -96,15 +137,23 @@
                 @forelse($items as $item)
 
                     @php
-                        $previewUrl = route('admin.dokumen-digital.preview', [
-                            $item->kegiatan->id,
-                            $item->pegawai->id,
-                            $item->jenis
-                        ]);
+
+                        $previewUrl = route(
+                            'admin.dokumen-digital.preview',
+                            [
+                                $item->kegiatan->id,
+                                $item->pegawai->id,
+                                $item->jenis
+                            ]
+                        );
 
                         $downloadUrl = $item->jenis === 'surat_tugas'
-                            ? route('admin.surat-tugas.pdf', $item->kegiatan->id)
+                            ? route(
+                                'admin.surat-tugas.pdf',
+                                $item->kegiatan->id
+                            )
                             : '';
+
                     @endphp
 
                     <tr>
@@ -114,7 +163,9 @@
                         <td>{{ $item->pegawai->nama }}</td>
 
                         <td>
-                            {{ \Carbon\Carbon::parse($item->kegiatan->tanggal)->format('d/m/Y') }}
+                            {{ \Carbon\Carbon::parse(
+                                $item->kegiatan->tanggal
+                            )->format('d/m/Y') }}
                         </td>
 
                         <td>{{ $item->nama_jenis }}</td>
@@ -124,7 +175,11 @@
                             {{-- TOMBOL LIHAT DETAIL --}}
                             <button
                                 type="button"
-                                onclick="bukaPopup('{{ $previewUrl }}', '', 'detail')"
+                                onclick="bukaPopup(
+                                    '{{ $previewUrl }}',
+                                    '',
+                                    'detail'
+                                )"
                                 title="Lihat Detail"
                                 style="
                                     display:inline-flex;
@@ -140,6 +195,7 @@
                                     margin-right:5px;
                                 "
                             >
+
                                 <svg
                                     xmlns="http://www.w3.org/2000/svg"
                                     width="18"
@@ -154,12 +210,18 @@
                                     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>
                                     <circle cx="12" cy="12" r="3"/>
                                 </svg>
+
                             </button>
+
 
                             {{-- TOMBOL UNDUH --}}
                             <button
                                 type="button"
-                                onclick="bukaPopup('{{ $previewUrl }}', '{{ $downloadUrl }}', 'unduh')"
+                                onclick="bukaPopup(
+                                    '{{ $previewUrl }}',
+                                    '{{ $downloadUrl }}',
+                                    'unduh'
+                                )"
                                 title="Unduh Dokumen"
                                 style="
                                     display:inline-flex;
@@ -172,8 +234,10 @@
                                     color:#15803d;
                                     border:1px solid #86efac;
                                     cursor:pointer;
+                                    margin-right:5px;
                                 "
                             >
+
                                 <svg
                                     xmlns="http://www.w3.org/2000/svg"
                                     width="18"
@@ -189,7 +253,64 @@
                                     <polyline points="7 10 12 15 17 10"/>
                                     <line x1="12" y1="15" x2="12" y2="3"/>
                                 </svg>
+
                             </button>
+
+
+                            {{-- TOMBOL HAPUS --}}
+                            <form
+                                method="POST"
+                                action="{{ route(
+                                    'admin.dokumen-digital.destroy',
+                                    $item->kegiatan->id
+                                ) }}"
+                                style="display:inline-block;"
+                                onsubmit="return confirm(
+                                    'Yakin ingin menghapus jadwal ini?\n\nSeluruh relasi pegawai dan dokumen Surat Tugas terkait juga akan dihapus. Tindakan ini tidak dapat dibatalkan.'
+                                );"
+                            >
+
+                                @csrf
+                                @method('DELETE')
+
+                                <button
+                                    type="submit"
+                                    title="Hapus Jadwal dan Dokumen"
+                                    style="
+                                        display:inline-flex;
+                                        align-items:center;
+                                        justify-content:center;
+                                        width:34px;
+                                        height:34px;
+                                        border-radius:6px;
+                                        background:#fee2e2;
+                                        color:#dc2626;
+                                        border:1px solid #fca5a5;
+                                        cursor:pointer;
+                                    "
+                                >
+
+                                    <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+                                        <polyline points="3 6 5 6 21 6"/>
+                                        <path d="M19 6l-1 14H6L5 6"/>
+                                        <path d="M10 11v6"/>
+                                        <path d="M14 11v6"/>
+                                        <path d="M9 6V4h6v2"/>
+                                    </svg>
+
+                                </button>
+
+                            </form>
 
                         </td>
 
@@ -198,7 +319,10 @@
                 @empty
 
                     <tr>
-                        <td colspan="5" style="text-align:center; padding:25px;">
+                        <td
+                            colspan="5"
+                            style="text-align:center; padding:25px;"
+                        >
                             Belum ada dokumen digital.
                         </td>
                     </tr>
@@ -255,7 +379,9 @@
             "
         >
 
-            <strong id="judulPopup">Preview Dokumen</strong>
+            <strong id="judulPopup">
+                Preview Dokumen
+            </strong>
 
             <button
                 type="button"
@@ -273,6 +399,7 @@
 
         </div>
 
+
         {{-- ISI PREVIEW --}}
         <iframe
             id="frameDokumen"
@@ -284,6 +411,7 @@
                 background:#e5e7eb;
             "
         ></iframe>
+
 
         {{-- FOOTER POPUP --}}
         <div
@@ -368,20 +496,25 @@
         }
     }
 
+
     function tutupPopup() {
 
         document.getElementById('popupDokumen').style.display = 'none';
+
         document.getElementById('frameDokumen').src = '';
 
     }
 
-    document.getElementById('popupDokumen').addEventListener('click', function(event) {
 
-        if (event.target === this) {
-            tutupPopup();
-        }
+    document.getElementById('popupDokumen')
+        .addEventListener('click', function(event) {
 
-    });
+            if (event.target === this) {
+                tutupPopup();
+            }
+
+        });
+
 
     document.addEventListener('keydown', function(event) {
 

@@ -10,11 +10,31 @@ class PegawaiController extends Controller
     /**
      * Menampilkan daftar pegawai dengan urutan jabatan.
      */
-    
-public function index()
-{
-    $pegawaiList = Pegawai::with('kegiatan')
-        ->orderByRaw("
+    public function index(Request $request)
+    {
+        // Halaman riwayat mandiri melalui route Data Pegawai yang sudah ada.
+        // Contoh: /data-pegawai?riwayat=12
+        if ($request->has('riwayat')) {
+            abort_unless(auth('admin')->user()?->role === 'admin', 403);
+
+            $id = $request->query('riwayat');
+            abort_unless(is_string($id) && ctype_digit($id) && (int) $id > 0, 404);
+
+            $pegawai = Pegawai::findOrFail($id);
+            $riwayatKegiatan = $pegawai->kegiatan()
+                ->orderBy('kegiatans.tanggal', 'asc')
+                ->orderBy('kegiatans.jam', 'asc')
+                ->orderBy('kegiatans.id', 'asc')
+                ->get();
+
+            return view('admin.riwayat-kegiatan-pegawai', compact(
+                'pegawai',
+                'riwayatKegiatan'
+            ));
+        }
+
+        // Tidak lagi memuat seluruh riwayat dalam pop-up di daftar pegawai.
+        $pegawaiList = Pegawai::orderByRaw("
             CASE
                 WHEN LOWER(COALESCE(jabatan, '')) LIKE '%dokter%' THEN 1
                 WHEN LOWER(COALESCE(jabatan, '')) LIKE '%perawat%' THEN 2
@@ -22,12 +42,11 @@ public function index()
                 ELSE 4
             END
         ")
-        ->orderBy('nama', 'asc')
-        ->get();
+            ->orderBy('nama', 'asc')
+            ->get();
 
-    return view('admin.data-pegawai', compact('pegawaiList'));
-}
-
+        return view('admin.data-pegawai', compact('pegawaiList'));
+    }
 
     /**
      * Menambahkan pegawai baru.

@@ -26,6 +26,23 @@
         margin: 0;
     }
 
+    .desa-nama {
+        font-weight: bold;
+        color: #555;
+        margin-bottom: 8px;
+    }
+
+    .daftar-dusun {
+        margin: 0;
+        padding-left: 20px;
+        color: #555;
+        line-height: 1.8;
+    }
+
+    .daftar-dusun li {
+        padding-left: 3px;
+    }
+
     @media(max-width: 900px) {
         .wilayah-grid {
             grid-template-columns: 1fr;
@@ -36,7 +53,7 @@
 <div class="content">
 
     <h2>🏫 Data Desa dan Sekolah</h2>
-    <p>Daftar desa dan sekolah di wilayah kerja Puskesmas Sukoharjo 2.</p>
+    <p>Daftar Desa, Dusun dan Sekolah di wilayah kerja Puskesmas Sukoharjo 2.</p>
 
     <div class="wilayah-grid">
 
@@ -49,24 +66,78 @@
                     <thead>
                         <tr>
                             <th>No</th>
-                            <th>Nama Desa</th>
+                            <th>Nama Desa dan Dusun</th>
                         </tr>
                     </thead>
+
                     <tbody>
-                        @foreach ([
-                            'Desa Tlogo',
-                            'Desa Pucungwetan',
-                            'Desa Pulus',
-                            'Desa Kalibening',
-                            'Desa Garunglor',
-                            'Desa Kajeksan',
-                            'Desa Kupangan'
-                        ] as $desa)
+                        @php
+                            $dataDesa = [
+                                'Desa Tlogo' => [
+                                    'Tlogo',
+                                    'Gudang',
+                                    'Tugon',
+                                    'Tiyoso',
+                                    'Plintaran'
+                                ],
+
+                                'Desa Pucungwetan' => [
+                                    'Pandaklor',
+                                    'Pandakkidul',
+                                    'Pucungwetan',
+                                    'Kalimangli'
+                                ],
+
+                                'Desa Pulus' => [
+                                    'Tlodas',
+                                    'Pulus'
+                                ],
+
+                                'Desa Kalibening' => [
+                                    'Tembok',
+                                    'Lamuk',
+                                    'Kalibening',
+                                    'Prumasan'
+                                ],
+
+                                'Desa Garunglor' => [
+                                    'Karang Tengah',
+                                    'Kalisalak',
+                                    'Munggangsari'
+                                ],
+
+                                'Desa Kajeksan' => [
+                                    'Kajeksan',
+                                    'Wanalaga',
+                                    'Slatri',
+                                    'Banaran'
+                                ],
+
+                                'Desa Kupangan' => [
+                                    'Kupangan',
+                                    'Kedawung'
+                                ],
+                            ];
+                        @endphp
+
+                        @foreach ($dataDesa as $desa => $dusun)
                             <tr>
                                 <td>{{ $loop->iteration }}</td>
-                                <td>{{ $desa }}</td>
+
+                                <td>
+                                    <div class="desa-nama">
+                                        {{ $desa }}
+                                    </div>
+
+                                    <ul class="daftar-dusun">
+                                        @foreach ($dusun as $namaDusun)
+                                            <li>{{ $namaDusun }}</li>
+                                        @endforeach
+                                    </ul>
+                                </td>
                             </tr>
                         @endforeach
+
                     </tbody>
                 </table>
             </div>
@@ -84,6 +155,7 @@
                             <th>Nama Sekolah</th>
                         </tr>
                     </thead>
+
                     <tbody>
                         @foreach ([
                             'SDN 01 Tlogo',
@@ -123,10 +195,12 @@
                             'KB Mutiara Laut Kalibening',
                             'KB Tunas Harapan Kalibening'
                         ] as $sekolah)
+
                             <tr>
                                 <td>{{ $loop->iteration }}</td>
                                 <td>{{ $sekolah }}</td>
                             </tr>
+
                         @endforeach
                     </tbody>
                 </table>

@@ -10,6 +10,7 @@ use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\JadwalDinasController;
 use App\Http\Controllers\DokumenDigitalController;
 use App\Http\Controllers\SuratTugasController;
+use App\Http\Controllers\PaketSuratController;
 
 use App\Models\Pegawai;
 use App\Models\User;
@@ -30,8 +31,6 @@ Route::get('/', function () {
 // =====================================================
 
 Route::get('/login', function () {
-    // Selalu tampilkan halaman login.
-    // Setiap role memiliki guard sendiri.
     return view('auth.login');
 })->name('login');
 
@@ -53,23 +52,22 @@ Route::post('/login', function (Request $request) {
             ->onlyInput('username');
     }
 
-    // Tentukan guard berdasarkan role akun.
     if ($user->role === 'admin') {
         $guard = 'admin';
         $destination = 'admin.dashboard';
+
     } elseif ($user->role === 'pegawai') {
         $guard = 'pegawai';
         $destination = 'pegawai.dashboard';
+
     } else {
         return back()->withErrors([
             'username' => 'Role akun tidak dikenali.',
         ]);
     }
 
-    // Login pada guard masing-masing.
     Auth::guard($guard)->login($user);
 
-    // Perbarui ID sesi tanpa menghapus autentikasi guard lainnya.
     $request->session()->regenerate();
 
     return redirect()->route($destination);
@@ -83,6 +81,7 @@ Route::post('/login', function (Request $request) {
 
 Route::middleware(['auth:admin'])->group(function () {
 
+
     // =================================================
     // DASHBOARD ADMIN
     // =================================================
@@ -90,6 +89,7 @@ Route::middleware(['auth:admin'])->group(function () {
     Route::get('/admin', function () {
 
         $admin = Auth::guard('admin')->user();
+
         abort_unless($admin && $admin->role === 'admin', 403);
 
         $totalDokumen = Kegiatan::count();
@@ -129,46 +129,60 @@ Route::middleware(['auth:admin'])->group(function () {
     // JADWAL PEGAWAI
     // =================================================
 
+    // HALAMAN KALENDER JADWAL
     Route::get('/admin/jadwal-pegawai', [
         JadwalDinasController::class,
         'index'
     ])->name('admin.jadwal-pegawai');
 
-    // DAFTAR SEMUA JADWAL KEGIATAN
+
+    // HALAMAN TAMBAH JADWAL BARU
+    Route::get('/admin/jadwal-pegawai/tambah', [
+        JadwalDinasController::class,
+        'create'
+    ])->name('admin.jadwal-pegawai.create');
+
+
+    // DAFTAR SEMUA JADWAL
     Route::get('/admin/semua-jadwal', [
         JadwalDinasController::class,
         'semuaJadwal'
     ])->name('admin.semua-jadwal');
 
+
+    // SIMPAN JADWAL BARU
     Route::post('/admin/jadwal-pegawai', [
         JadwalDinasController::class,
         'store'
     ])->name('admin.jadwal-pegawai.store');
 
+
+    // EDIT JADWAL
     Route::put('/admin/jadwal-pegawai/{kegiatan}', [
         JadwalDinasController::class,
         'update'
     ])->name('admin.jadwal-pegawai.update');
 
+
+    // HAPUS JADWAL
     Route::delete('/admin/jadwal-pegawai/{kegiatan}', [
         JadwalDinasController::class,
         'destroy'
     ])->name('admin.jadwal-pegawai.destroy');
 
 
-    // =================================================
     // UNDUH SURAT DARI JADWAL
-    // =================================================
-
     Route::get('/admin/jadwal-pegawai/{kegiatan}/unduh', [
         JadwalDinasController::class,
         'unduhSurat'
     ])->name('admin.jadwal-pegawai.unduh');
 
+
     Route::get('/admin/jadwal-pegawai/{kegiatan}/surat', [
         JadwalDinasController::class,
         'surat'
     ])->name('admin.jadwal-pegawai.surat');
+
 
     Route::get('/admin/jadwal-pegawai/{kegiatan}/surat/download', [
         JadwalDinasController::class,
@@ -188,15 +202,18 @@ Route::middleware(['auth:admin'])->group(function () {
 
     })->name('admin.unduh-surat');
 
+
     Route::get('/admin/unduh-surat/orang', [
         JadwalDinasController::class,
         'unduhSuratOrang'
     ])->name('admin.unduh-surat.orang');
 
+
     Route::get('/admin/unduh-surat/bulan', [
         JadwalDinasController::class,
         'unduhSuratBulan'
     ])->name('admin.unduh-surat.bulan');
+
 
     Route::get('/admin/unduh-surat/tahun', [
         JadwalDinasController::class,
@@ -204,8 +221,18 @@ Route::middleware(['auth:admin'])->group(function () {
     ])->name('admin.unduh-surat.tahun');
 
 
+    // Paket dokumen otomatis per kegiatan (ketiganya satu sumber jadwal).
+    Route::get('/admin/jadwal-pegawai/{kegiatan}/paket-surat', [PaketSuratController::class, 'index'])
+        ->name('admin.paket-surat.index');
+    Route::get('/admin/jadwal-pegawai/{kegiatan}/paket-surat/{jenis}/preview', [PaketSuratController::class, 'preview'])
+        ->whereIn('jenis', ['surat_tugas', 'sppd', 'laporan', 'semua'])
+        ->name('admin.paket-surat.preview');
+    Route::get('/admin/jadwal-pegawai/{kegiatan}/paket-surat/{jenis}/pdf', [PaketSuratController::class, 'pdf'])
+        ->whereIn('jenis', ['surat_tugas', 'sppd', 'laporan', 'semua'])
+        ->name('admin.paket-surat.pdf');
+
     // =================================================
-    // FORM DETAIL SURAT TUGAS
+    // FORM DAN EDIT SURAT TUGAS
     // =================================================
 
     Route::get('/admin/jadwal-pegawai/{id}/surat-tugas', [
@@ -213,16 +240,21 @@ Route::middleware(['auth:admin'])->group(function () {
         'form'
     ])->name('admin.surat-tugas.form');
 
+
     Route::post('/admin/jadwal-pegawai/{id}/surat-tugas', [
         SuratTugasController::class,
         'simpan'
     ])->name('admin.surat-tugas.simpan');
 
+
+    // PREVIEW SURAT TUGAS
     Route::get('/admin/jadwal-pegawai/{id}/surat-tugas/preview', [
         SuratTugasController::class,
         'preview'
     ])->name('admin.surat-tugas.preview');
 
+
+    // DOWNLOAD PDF SURAT TUGAS
     Route::get('/admin/jadwal-pegawai/{id}/surat-tugas/pdf', [
         SuratTugasController::class,
         'pdf'
@@ -238,20 +270,24 @@ Route::middleware(['auth:admin'])->group(function () {
         'index'
     ])->name('admin.data-pegawai');
 
+
     Route::post('/data-pegawai', [
         PegawaiController::class,
         'store'
     ])->name('admin.data-pegawai.store');
+
 
     Route::get('/data-pegawai/{pegawai}/edit', [
         PegawaiController::class,
         'edit'
     ])->name('admin.data-pegawai.edit');
 
+
     Route::put('/data-pegawai/{pegawai}', [
         PegawaiController::class,
         'update'
     ])->name('admin.data-pegawai.update');
+
 
     Route::delete('/data-pegawai/{pegawai}', [
         PegawaiController::class,
@@ -260,7 +296,7 @@ Route::middleware(['auth:admin'])->group(function () {
 
 
     // =================================================
-    // DOKUMENTASI KEGIATAN / DOKUMEN DIGITAL
+    // DOKUMEN DIGITAL
     // =================================================
 
     Route::get('/admin/dokumentasi-kegiatan', [
@@ -268,20 +304,38 @@ Route::middleware(['auth:admin'])->group(function () {
         'index'
     ])->name('admin.dokumentasi-kegiatan');
 
+
     Route::get('/admin/dokumen-digital', [
         DokumenDigitalController::class,
         'index'
     ])->name('admin.dokumen-digital');
 
-    Route::get('/admin/dokumen-digital/{kegiatanId}/{pegawaiId}/{jenis}/preview', [
-        DokumenDigitalController::class,
-        'preview'
-    ])->name('admin.dokumen-digital.preview');
 
-    Route::get('/admin/dokumen-digital/{kegiatanId}/{pegawaiId}/{jenis}/pdf-preview', [
+    // PREVIEW DOKUMEN
+    Route::get(
+        '/admin/dokumen-digital/{kegiatanId}/{pegawaiId}/{jenis}/preview',
+        [
+            DokumenDigitalController::class,
+            'preview'
+        ]
+    )->name('admin.dokumen-digital.preview');
+
+
+    // PREVIEW PDF
+    Route::get(
+        '/admin/dokumen-digital/{kegiatanId}/{pegawaiId}/{jenis}/pdf-preview',
+        [
+            DokumenDigitalController::class,
+            'previewPdf'
+        ]
+    )->name('admin.dokumen-digital.pdf-preview');
+
+
+    // HAPUS DOKUMEN
+    Route::delete('/admin/dokumen-digital/{kegiatanId}', [
         DokumenDigitalController::class,
-        'previewPdf'
-    ])->name('admin.dokumen-digital.pdf-preview');
+        'destroy'
+    ])->name('admin.dokumen-digital.destroy');
 
 
     // =================================================
@@ -353,7 +407,10 @@ Route::middleware(['auth:admin'])->group(function () {
 
 
     // EDIT / UPDATE AKUN
-    Route::put('/admin/manajemen-akun/{user}', function (Request $request, User $user) {
+    Route::put('/admin/manajemen-akun/{user}', function (
+        Request $request,
+        User $user
+    ) {
 
         $admin = Auth::guard('admin')->user();
 
@@ -397,7 +454,10 @@ Route::middleware(['auth:admin'])->group(function () {
 
 
     // HAPUS AKUN
-    Route::delete('/admin/manajemen-akun/{user}', function (Request $request, User $user) {
+    Route::delete('/admin/manajemen-akun/{user}', function (
+        Request $request,
+        User $user
+    ) {
 
         $admin = Auth::guard('admin')->user();
 
@@ -411,7 +471,7 @@ Route::middleware(['auth:admin'])->group(function () {
             403
         );
 
-        // Jangan hapus admin terakhir.
+        // Jangan menghapus admin terakhir.
         if (
             $hapusAkunSendiri &&
             User::where('role', 'admin')
@@ -427,13 +487,10 @@ Route::middleware(['auth:admin'])->group(function () {
 
         if ($hapusAkunSendiri) {
 
-            // Logout hanya guard Admin.
             Auth::guard('admin')->logout();
 
             $user->delete();
 
-            // Jangan invalidate seluruh sesi karena sesi Pegawai
-            // mungkin masih aktif pada browser yang sama.
             return redirect()
                 ->route('login')
                 ->with(
@@ -477,6 +534,7 @@ Route::middleware(['auth:admin'])->group(function () {
 
 Route::middleware(['auth:pegawai'])->group(function () {
 
+
     // =================================================
     // DASHBOARD PEGAWAI
     // =================================================
@@ -495,17 +553,29 @@ Route::middleware(['auth:pegawai'])->group(function () {
             'Akun belum terhubung dengan data pegawai.'
         );
 
-        $jumlahSuratTugas = Kegiatan::whereHas('pegawai', function ($query) use ($pegawaiId) {
-            $query->where('pegawai.id', $pegawaiId);
-        })->where('jenis_keperluan', 'surat_tugas')->count();
+        $jumlahSuratTugas = Kegiatan::whereHas(
+            'pegawai',
+            function ($query) use ($pegawaiId) {
+                $query->where('pegawai.id', $pegawaiId);
+            }
+        )->where('jenis_keperluan', 'surat_tugas')->count();
 
-        $jumlahSppd = Kegiatan::whereHas('pegawai', function ($query) use ($pegawaiId) {
-            $query->where('pegawai.id', $pegawaiId);
-        })->where('jenis_keperluan', 'perjalanan_dinas')->count();
 
-        $jumlahPyd = Kegiatan::whereHas('pegawai', function ($query) use ($pegawaiId) {
-            $query->where('pegawai.id', $pegawaiId);
-        })->where('jenis_keperluan', 'hasil_pyd')->count();
+        $jumlahSppd = Kegiatan::whereHas(
+            'pegawai',
+            function ($query) use ($pegawaiId) {
+                $query->where('pegawai.id', $pegawaiId);
+            }
+        )->where('jenis_keperluan', 'perjalanan_dinas')->count();
+
+
+        $jumlahPyd = Kegiatan::whereHas(
+            'pegawai',
+            function ($query) use ($pegawaiId) {
+                $query->where('pegawai.id', $pegawaiId);
+            }
+        )->where('jenis_keperluan', 'hasil_pyd')->count();
+
 
         return view('pegawai.dashboard', compact(
             'jumlahSuratTugas',
@@ -527,28 +597,35 @@ Route::middleware(['auth:pegawai'])->group(function () {
 
 
     // UNDUH SURAT PEGAWAI
-    Route::get('/pegawai/jadwal-pegawai/{kegiatan}/unduh-surat', function (Kegiatan $kegiatan) {
+    Route::get(
+        '/pegawai/jadwal-pegawai/{kegiatan}/unduh-surat',
+        function (Kegiatan $kegiatan) {
 
-        $pegawai = Auth::guard('pegawai')->user();
+            $pegawai = Auth::guard('pegawai')->user();
 
-        abort_unless($pegawai && $pegawai->role === 'pegawai', 403);
+            abort_unless(
+                $pegawai && $pegawai->role === 'pegawai',
+                403
+            );
 
-        abort_unless(
-            $pegawai->pegawai_id,
-            403,
-            'Akun belum terhubung dengan data pegawai.'
-        );
+            abort_unless(
+                $pegawai->pegawai_id,
+                403,
+                'Akun belum terhubung dengan data pegawai.'
+            );
 
-        abort_unless(
-            $kegiatan->pegawai()
-                ->where('pegawai.id', $pegawai->pegawai_id)
-                ->exists(),
-            403
-        );
+            abort_unless(
+                $kegiatan->pegawai()
+                    ->where('pegawai.id', $pegawai->pegawai_id)
+                    ->exists(),
+                403
+            );
 
-        return app(JadwalDinasController::class)->unduhSurat($kegiatan);
+            return app(JadwalDinasController::class)
+                ->unduhSurat($kegiatan);
 
-    })->name('pegawai.jadwal-pegawai.unduh-surat');
+        }
+    )->name('pegawai.jadwal-pegawai.unduh-surat');
 
 
     // =================================================
@@ -636,7 +713,6 @@ Route::post('/admin/logout', function () {
 
     Auth::guard('admin')->logout();
 
-    // Tidak menghapus seluruh sesi browser.
     return redirect()
         ->route('login')
         ->with('success', 'Admin berhasil logout.');
@@ -652,7 +728,6 @@ Route::post('/pegawai/logout', function () {
 
     Auth::guard('pegawai')->logout();
 
-    // Tidak menghapus seluruh sesi browser.
     return redirect()
         ->route('login')
         ->with('success', 'Pegawai berhasil logout.');

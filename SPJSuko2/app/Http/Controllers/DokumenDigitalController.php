@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Kegiatan;
 use Illuminate\Support\Facades\DB;
-use Barryvdh\DomPDF\Facade\Pdf;
 
 class DokumenDigitalController extends Controller
 {
@@ -13,11 +12,14 @@ class DokumenDigitalController extends Controller
     {
         $jenisDokumen = [
             'surat_tugas' => 'Surat Tugas',
-            'sppd' => 'Perjalanan Dinas',
-            'pyd' => 'Hasil Perjalanan'
+            'sppd' => 'SPPD',
+            'pyd' => 'Laporan Hasil Kegiatan'
         ];
 
         $query = Kegiatan::with('pegawai')
+            ->where(function ($query) {
+                $query->whereNull('status')->orWhere('status', '!=', 'dibatalkan');
+            })
             ->whereIn('jenis_keperluan', [
                 'surat_tugas',
                 'perjalanan_dinas',
@@ -34,13 +36,16 @@ class DokumenDigitalController extends Controller
             });
         }
 
-        $kegiatans = $query->orderBy('tanggal', 'desc')->get();
+        $kegiatans = $query
+            ->orderBy('tanggal', 'desc')
+            ->get();
 
         $dokumen = collect();
 
         foreach ($kegiatans as $kegiatan) {
             foreach ($kegiatan->pegawai as $pegawai) {
                 foreach ($jenisDokumen as $jenis => $namaJenis) {
+
                     if (
                         $request->filled('jenis') &&
                         $request->jenis !== 'semua' &&
@@ -68,72 +73,64 @@ class DokumenDigitalController extends Controller
         ]);
     }
 
-    // Preview surat dalam popup
-    public function preview($kegiatanId, $pegawaiId, $jenis)
+
+    // ==========================================
+    // HAPUS JADWAL DAN DOKUMEN TERKAIT
+    // ==========================================
+
+    public function destroy($kegiatanId)
     {
-        $kegiatan = Kegiatan::with('pegawai')->findOrFail($kegiatanId);
+        $kegiatan = Kegiatan::findOrFail($kegiatanId);
 
-        $pegawai = $kegiatan->pegawai()
-            ->where('pegawai.id', $pegawaiId)
-            ->firstOrFail();
+        DB::transaction(function () use ($kegiatan) {
 
-        if ($jenis === 'surat_tugas') {
-            $surat = DB::table('surat_tugas_details')
-                ->where('kegiatan_id', $kegiatanId)
-                ->first();
+            // Hapus detail Surat Tugas.
+            DB::table('surat_tugas_details')
+                ->where('kegiatan_id', $kegiatan->id)
+                ->delete();
 
-            if (!$surat) {
-                return response(
-                    'Data Surat Tugas belum dilengkapi. Silakan lengkapi melalui menu Jadwal Pegawai.',
-                    422
-                );
-            }
+            // Hapus relasi pegawai.
+            $kegiatan->pegawai()->detach();
 
-            return view('admin.surat-tugas-preview', [
-                'kegiatan' => $kegiatan,
-                'surat' => $surat,
-                'modeModal' => true
-            ]);
-        }
+            // Hapus jadwal kegiatan.
+            $kegiatan->delete();
+        });
 
-        return view('admin.dokumentasi-kegiatan.preview-sederhana', [
-            'kegiatan' => $kegiatan,
-            'pegawai' => $pegawai,
-            'jenis' => $jenis,
-            'modeModal' => true
-        ]);
+        return redirect()
+            ->route('admin.dokumen-digital')
+            ->with(
+                'success',
+                'Jadwal dan dokumen terkait berhasil dihapus.'
+            );
     }
 
-    // Preview PDF di dalam popup, bukan langsung mengunduh
+
+    // ==========================================
+    // PREVIEW SURAT
+    // ==========================================
+
+    public function preview($kegiatanId, $pegawaiId, $jenis)
+    {
+        // Gunakan PDF yang sama persis dengan hasil unduh dari menu Jadwal Pegawai.
+        // Preview inline membuka PDF di iframe, bukan template HTML yang berbeda.
+        return $this->previewPdf($kegiatanId, $pegawaiId, $jenis);
+    }
+
     public function previewPdf($kegiatanId, $pegawaiId, $jenis)
     {
-        $kegiatan = Kegiatan::with('pegawai')->findOrFail($kegiatanId);
+        $kegiatan = Kegiatan::findOrFail($kegiatanId);
+        $kegiatan->pegawai()->where('pegawai.id', $pegawaiId)->firstOrFail();
 
-        $kegiatan->pegawai()
-            ->where('pegawai.id', $pegawaiId)
-            ->firstOrFail();
+        return app(PaketSuratController::class)->pdf($kegiatan, $this->jenisPaket($jenis), true);
+    }
 
-        if ($jenis !== 'surat_tugas') {
-            abort(404, 'Preview PDF untuk jenis dokumen ini belum tersedia.');
-        }
-
-        $surat = DB::table('surat_tugas_details')
-            ->where('kegiatan_id', $kegiatanId)
-            ->first();
-
-        if (!$surat) {
-            abort(404, 'Data Surat Tugas belum dilengkapi.');
-        }
-
-        $pdf = Pdf::loadView('admin.surat-tugas-preview', [
-            'kegiatan' => $kegiatan,
-            'surat' => $surat,
-            'modeModal' => true
-        ])->setPaper('a4', 'portrait');
-
-        return response($pdf->output(), 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="Surat-Tugas-' . $kegiatan->id . '.pdf"'
-        ]);
+    private function jenisPaket(string $jenis): string
+    {
+        return match ($jenis) {
+            'surat_tugas' => 'surat_tugas',
+            'sppd' => 'sppd',
+            'pyd' => 'laporan',
+            default => abort(404),
+        };
     }
 }
