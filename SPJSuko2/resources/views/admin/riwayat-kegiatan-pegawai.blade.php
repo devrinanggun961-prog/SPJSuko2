@@ -65,13 +65,14 @@
         gap: 16px;
         margin: 0 0 22px;
         padding: 16px;
-        border: 1px solid #e5e7eb;
-        background: #f8fafc;
+        border: 1px solid #bad5ed;
+        background: #e8f2fd;
         border-radius: 8px;
+        box-shadow: 0 3px 11px rgba(30, 91, 145, 0.15);
     }
 
     .riwayat-identitas dt {
-        color: #64748b;
+        color: #35628b;
         font-size: 12px;
         margin-bottom: 5px;
     }
@@ -80,7 +81,7 @@
         margin: 0;
         font-size: 14px;
         font-weight: 600;
-        color: #263445;
+        color: #163b60;
         overflow-wrap: anywhere;
     }
 

@@ -1,8 +1,23 @@
 
 @extends('layouts.admin')
 
-@section('title', 'Tambah Jadwal Kegiatan')
-@section('page-title', 'Tambah Jadwal Kegiatan')
+@php
+    $isEdit = isset($kegiatan) && $kegiatan !== null;
+    $judulForm = $isEdit ? 'Edit Jadwal Kegiatan' : 'Tambah Jadwal Kegiatan';
+    $pegawaiDefault = $isEdit ? ($pegawaiTerpilih ?? []) : ($pegawaiId ? [$pegawaiId] : []);
+    $alatAngkutLama = $detailSurat->alat_angkut ?? ($isEdit ? 'Kendaraan Umum' : '');
+    $pilihanAngkut = in_array($alatAngkutLama, ['Kendaraan Dinas', 'Kendaraan Pribadi'], true)
+        ? $alatAngkutLama : ($alatAngkutLama !== '' ? 'Lainnya' : '');
+    $pilihanAngkut = old('alat_angkut_pilihan', $pilihanAngkut);
+    $angkutLainnya = old('alat_angkut_lainnya', in_array($alatAngkutLama, ['Kendaraan Dinas', 'Kendaraan Pribadi'], true) ? '' : $alatAngkutLama);
+    $pegawaiDipilih = array_map('strval', (array) old(
+        'pegawai_ids',
+        session()->hasOldInput() ? [] : $pegawaiDefault
+    ));
+@endphp
+
+@section('title', $judulForm)
+@section('page-title', $judulForm)
 
 @section('content')
 
@@ -25,6 +40,35 @@
     .form-group {
         margin-bottom: 18px;
     }
+
+    .bagian-surat {
+        border: 1px solid #d5dce5;
+        border-radius: 10px;
+        margin: 0 0 24px;
+        padding: 20px;
+        min-width: 0;
+    }
+
+    .bagian-surat legend {
+        color: #fff;
+        background: #1e5b91;
+        border-radius: 6px;
+        padding: 8px 14px;
+        font-weight: 700;
+        font-size: 16px;
+    }
+
+    .bagian-surat .form-group:last-child {
+        margin-bottom: 0;
+    }
+
+    .surat-note {
+        margin: 0 0 16px;
+        color: #526579;
+        font-size: 13px;
+    }
+
+    .dasar-input { resize: vertical; min-height: 90px; }
 
     .form-group.full {
         grid-column: 1 / -1;
@@ -195,29 +239,49 @@
 
 <div class="content">
 
-    <h2>📅 Tambah Jadwal Kegiatan</h2>
+    <h2>📅 {{ $judulForm }}</h2>
 
     <p>
-        Masukkan informasi kegiatan dan pegawai yang bertugas.
-        Surat Tugas, SPPD (depan dan belakang), dan Laporan Hasil akan tersedia otomatis setelah jadwal disimpan.
+        @if($isEdit)
+            Ubah informasi kegiatan atau pegawai yang bertugas. Data surat mengikuti perubahan setelah disimpan.
+        @else
+            Masukkan informasi kegiatan dan pegawai yang bertugas.
+            Surat Tugas, SPPD (depan dan belakang), dan Laporan Hasil akan tersedia otomatis setelah jadwal disimpan.
+        @endif
     </p>
 
     <div class="form-card">
 
         <form id="formJadwal"
-              action="{{ route('admin.jadwal-pegawai.store') }}"
+              action="{{ $isEdit ? route('admin.jadwal-pegawai.update', $kegiatan->id) : route('admin.jadwal-pegawai.store') }}"
               method="POST">
 
             @csrf
 
+            @if($isEdit)
+                @method('PUT')
+                <input type="hidden" name="kembali_ke_kalender" value="1">
+            @endif
+
+            @if($errors->any())
+                <div role="alert" style="color:#991b1b;background:#fef2f2;border:1px solid #fecaca;padding:12px 16px;margin-bottom:18px;border-radius:8px;">
+                    <strong>Periksa kembali data jadwal:</strong>
+                    <ul style="margin:6px 0 0;padding-left:20px;">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             {{-- JENIS SURAT OTOMATIS --}}
             <input type="hidden"
                    name="jenis_keperluan"
-                   value="surat_tugas">
+                   value="{{ old('jenis_keperluan', $kegiatan->jenis_keperluan ?? 'surat_tugas') }}">
 
             <input type="hidden"
                    name="status"
-                   value="terjadwal">
+                   value="{{ old('status', $kegiatan->status ?? 'terjadwal') }}">
 
             <input type="hidden"
                    name="shift"
@@ -226,8 +290,13 @@
 
             <input type="hidden"
                    name="maksud"
-                   value="">
+                   value="{{ old('maksud', $kegiatan->maksud ?? '') }}">
 
+            <input type="hidden" name="detail_dokumen" value="1">
+
+            <fieldset class="bagian-surat">
+                <legend>Surat Tugas</legend>
+                <p class="surat-note">Identitas kegiatan berikut juga otomatis digunakan pada SPD dan Laporan Hasil.</p>
             <div class="form-grid">
 
                 {{-- NOMOR SURAT --}}
@@ -238,7 +307,7 @@
                     <input type="text"
                            name="keterangan"
                            class="form-control"
-                           value="{{ old('keterangan') }}"
+                           value="{{ old('keterangan', $nomorSurat ?? '') }}"
                            placeholder="Contoh: 800.1.11.1/001/PKM.SKH2"
                            required>
 
@@ -248,6 +317,22 @@
 
                 </div>
 
+
+                <div class="form-group full">
+                    <label for="tanggal_surat">Tanggal Surat Dibuat *</label>
+                    <input type="date" name="tanggal_surat" id="tanggal_surat" class="form-control"
+                           value="{{ old('tanggal_surat', isset($detailSurat->tanggal_surat) ? substr((string) $detailSurat->tanggal_surat, 0, 10) : ($isEdit ? '' : now('Asia/Jakarta')->toDateString())) }}" required>
+                    <small class="form-help">Tanggal ini dicantumkan setelah tulisan Wonosobo pada tanda tangan Surat Tugas dan SPD.</small>
+                    @error('tanggal_surat') <div class="error-text">{{ $message }}</div> @enderror
+                </div>
+
+                @foreach(['A', 'B', 'C'] as $poin)
+                    <div class="form-group full">
+                        <label for="dasar_{{ strtolower($poin) }}">Dasar {{ $poin }} *</label>
+                        <textarea id="dasar_{{ strtolower($poin) }}" name="dasar_{{ strtolower($poin) }}" class="form-control dasar-input" rows="3" maxlength="500" required>{{ old('dasar_' . strtolower($poin), $dasarSurat[$poin] ?? '') }}</textarea>
+                        @error('dasar_' . strtolower($poin)) <div class="error-text">{{ $message }}</div> @enderror
+                    </div>
+                @endforeach
 
                 {{-- PEGAWAI --}}
                 <div class="form-group full">
@@ -268,15 +353,7 @@
                                 <input type="checkbox"
                                        name="pegawai_ids[]"
                                        value="{{ $pegawai->id }}"
-                                       @checked(
-                                           in_array(
-                                               $pegawai->id,
-                                               old(
-                                                   'pegawai_ids',
-                                                   $pegawaiId ? [$pegawaiId] : []
-                                               )
-                                           )
-                                       )>
+                                       @checked(in_array((string) $pegawai->id, $pegawaiDipilih, true))>
 
                                 <span>{{ $pegawai->nama }}</span>
 
@@ -306,7 +383,7 @@
                               class="form-control"
                               rows="3"
                               placeholder="Masukkan nama kegiatan..."
-                              required>{{ old('nama_kegiatan') }}</textarea>
+                              required>{{ old('nama_kegiatan', $kegiatan->nama_kegiatan ?? '') }}</textarea>
 
                     @error('nama_kegiatan')
                         <div class="error-text">{{ $message }}</div>
@@ -318,7 +395,7 @@
                 {{-- TANGGAL --}}
                 <div class="form-group">
 
-                    <label>Tanggal Kegiatan *</label>
+                    <label>Tanggal Pelaksanaan *</label>
 
                     <input type="date"
                            name="tanggal"
@@ -342,7 +419,7 @@
                            name="jam"
                            id="jam"
                            class="form-control"
-                           value="{{ old('jam') }}"
+                           value="{{ old('jam', substr((string) ($kegiatan->jam ?? ''), 0, 5)) }}"
                            required>
 
                     <small class="form-help">
@@ -552,7 +629,7 @@
                     <input type="hidden"
                            name="lokasi"
                            id="lokasi"
-                           value="{{ old('lokasi') }}">
+                           value="{{ old('lokasi', $kegiatan->lokasi ?? '') }}">
 
                     {{-- LOKASI LAINNYA --}}
                     <div id="lokasiLainnya"
@@ -578,19 +655,61 @@
                 </div>
 
             </div>
+            </fieldset>
 
+            <fieldset class="bagian-surat">
+                <legend>SPD</legend>
+                <p class="surat-note">Nama, NIP, pangkat, jabatan, lokasi dan tanggal pelaksanaan mengikuti Surat Tugas.</p>
+                <div class="form-grid">
+                    <div class="form-group full">
+                        <label for="alatAngkut">Alat Angkut yang Dipergunakan *</label>
+                        <select name="alat_angkut_pilihan" id="alatAngkut" class="form-control" required>
+                            <option value="">-- Pilih alat angkut --</option>
+                            @foreach(['Kendaraan Dinas', 'Kendaraan Pribadi', 'Lainnya'] as $opsi)
+                                <option value="{{ $opsi }}" @selected($pilihanAngkut === $opsi)>{{ $opsi }}</option>
+                            @endforeach
+                        </select>
+                        @error('alat_angkut_pilihan') <div class="error-text">{{ $message }}</div> @enderror
+                        <div id="angkutLainnyaWrap" style="margin-top:10px;{{ $pilihanAngkut === 'Lainnya' ? '' : 'display:none;' }}">
+                            <label for="alatAngkutLainnya">Jenis Alat Angkut Lainnya *</label>
+                            <input type="text" name="alat_angkut_lainnya" id="alatAngkutLainnya" class="form-control"
+                                   value="{{ $angkutLainnya }}" maxlength="100" placeholder="Contoh: Kendaraan Umum"
+                                   @if($pilihanAngkut === 'Lainnya') required @endif>
+                            @error('alat_angkut_lainnya') <div class="error-text">{{ $message }}</div> @enderror
+                        </div>
+                    </div>
+                    <div class="form-group full">
+                        <label for="tanggal_kembali">Tanggal Kembali (opsional)</label>
+                        <input type="date" name="tanggal_kembali" id="tanggal_kembali" class="form-control"
+                               value="{{ old('tanggal_kembali', isset($detailSurat->tanggal_kembali) ? substr((string) $detailSurat->tanggal_kembali, 0, 10) : '') }}">
+                        <small class="form-help">Jika belum diisi, SPD menggunakan rencana perjalanan 1 hari. Tanggal kembali juga dipakai pada laporan hasil bila diisi.</small>
+                        @error('tanggal_kembali') <div class="error-text">{{ $message }}</div> @enderror
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="bagian-surat">
+                <legend>Hasil</legend>
+                <p class="surat-note">Isi hasil perjalanan dinas setelah kegiatan selesai. Boleh dikosongkan saat membuat jadwal.</p>
+                <div class="form-group full">
+                    <label for="hasil_perjalanan">Hasil Kegiatan (opsional)</label>
+                    <textarea name="hasil_perjalanan" id="hasil_perjalanan" class="form-control" rows="6" maxlength="1500"
+                              placeholder="Masukkan hasil pelaksanaan kegiatan...">{{ old('hasil_perjalanan', $detailSurat->hasil_perjalanan ?? '') }}</textarea>
+                    @error('hasil_perjalanan') <div class="error-text">{{ $message }}</div> @enderror
+                </div>
+            </fieldset>
 
             {{-- TOMBOL --}}
             <div class="form-actions">
 
-                <a href="{{ route('admin.jadwal-pegawai') }}"
+                <a href="{{ $isEdit ? route('admin.jadwal-pegawai', ['bulan' => substr($tanggal, 0, 7)]) : route('admin.jadwal-pegawai') }}"
                    class="btn-kembali">
                     Kembali
                 </a>
 
                 <button type="submit"
                         class="btn-simpan">
-                    💾 Simpan Jadwal
+                    💾 {{ $isEdit ? 'Simpan Perubahan' : 'Simpan Jadwal' }}
                 </button>
 
             </div>
@@ -604,6 +723,23 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+
+    // ======================================
+    // PILIHAN ALAT ANGKUT
+    // ======================================
+    const alatAngkut = document.getElementById('alatAngkut');
+    const alatAngkutLainnya = document.getElementById('alatAngkutLainnya');
+    const angkutLainnyaWrap = document.getElementById('angkutLainnyaWrap');
+
+    function tampilkanAlatAngkutLainnya() {
+        const lainnya = alatAngkut.value === 'Lainnya';
+        angkutLainnyaWrap.style.display = lainnya ? 'block' : 'none';
+        alatAngkutLainnya.required = lainnya;
+        alatAngkutLainnya.disabled = !lainnya;
+    }
+
+    alatAngkut.addEventListener('change', tampilkanAlatAngkutLainnya);
+    tampilkanAlatAngkutLainnya();
 
     // ======================================
     // PENCARIAN PEGAWAI
@@ -925,7 +1061,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         Array.from(pilihanLokasi.options).forEach(function (option) {
 
-            if (option.value === lokasiLama) {
+            if (option.value === lokasiLama && !daftarDusun[option.value] && option.value !== '__lainnya__') {
 
                 pilihanLokasi.value = option.value;
 
@@ -943,10 +1079,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 daftarDusun[desa].forEach(function (dusun) {
 
-                    const format =
-                        'Dusun ' + dusun + ' Desa ' + desa;
+                    const formatLokasi = [
+                        'Dusun ' + dusun + ' Desa ' + desa,
+                        'Dusun ' + dusun + ', Desa ' + desa,
+                        'Desa ' + desa + ' - Dusun ' + dusun
+                    ];
 
-                    if (format === lokasiLama) {
+                    if (!ditemukan && formatLokasi.some(format => format.toLowerCase() === lokasiLama.toLowerCase())) {
 
                         pilihanLokasi.value = desa;
 

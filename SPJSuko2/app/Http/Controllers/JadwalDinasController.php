@@ -17,12 +17,13 @@ class JadwalDinasController extends Controller
 
     public function index(Request $request)
     {
-        $bulan = $request->query('bulan', now()->format('Y-m'));
+        $bulanBerjalan = now('Asia/Jakarta')->format('Y-m');
+        $bulan = $request->query('bulan', $bulanBerjalan);
 
         try {
-            $awalBulan = Carbon::createFromFormat('!Y-m', $bulan);
+            $awalBulan = Carbon::createFromFormat('!Y-m', $bulan, 'Asia/Jakarta');
         } catch (\Exception $e) {
-            $awalBulan = now()->startOfMonth();
+            $awalBulan = Carbon::createFromFormat('!Y-m', $bulanBerjalan, 'Asia/Jakarta');
             $bulan = $awalBulan->format('Y-m');
         }
 
@@ -61,6 +62,7 @@ class JadwalDinasController extends Controller
             'awalBulan',
             'jumlahHari',
             'bulan',
+            'bulanBerjalan',
             'bulanSebelumnya',
             'bulanBerikutnya'
         ));
@@ -107,11 +109,16 @@ public function create(Request $request)
 
     $pegawaiId = $request->query('pegawai_id');
 
+    $dasarSurat = self::dasarSuratDefault();
+    $detailSurat = null;
+
     return view('admin.jadwal-form', compact(
         'pegawaiList',
         'tanggal',
         'shift',
-        'pegawaiId'
+        'pegawaiId',
+        'dasarSurat',
+        'detailSurat'
     ));
 }
 
@@ -129,6 +136,8 @@ public function create(Request $request)
             'pegawai_ids' => 'required|array|min:1',
             'pegawai_ids.*' => 'required|integer|distinct|exists:pegawai,id',
         ]);
+
+        $detailDokumen = $this->validasiDetailDokumen($request);
 
         $jamMulai = (int) substr($data['jam'], 0, 2);
         $data['shift'] = $jamMulai < 12 ? 'Pagi' : 'Siang';
@@ -156,20 +165,20 @@ public function create(Request $request)
             }
         }
 
-        DB::transaction(function () use (&$kegiatan, $data, $pegawaiIds) {
+        DB::transaction(function () use (&$kegiatan, $data, $pegawaiIds, $detailDokumen) {
             $kegiatan = Kegiatan::create($data);
             $kegiatan->pegawai()->sync($pegawaiIds);
 
-            // Surat Tugas dibuat otomatis dari data jadwal yang baru disimpan.
-            if ($kegiatan->jenis_keperluan === 'surat_tugas' && $kegiatan->status !== 'dibatalkan') {
-                $this->simpanDetailSuratOtomatis($kegiatan);
+            // Detail Surat Tugas menjadi sumber nomor untuk ketiga dokumen.
+            if ($kegiatan->status !== 'dibatalkan') {
+                $this->simpanDetailSuratOtomatis($kegiatan, $detailDokumen);
             }
         });
 
-        if ($kegiatan->jenis_keperluan === 'surat_tugas' && $kegiatan->status !== 'dibatalkan') {
+        if ($kegiatan->status !== 'dibatalkan') {
             return redirect()
-                ->route('admin.surat-tugas.preview', $kegiatan->id)
-                ->with('success', 'Jadwal berhasil disimpan dan Surat Tugas otomatis dibuat. Silakan periksa pratinjau sebelum mencetak atau mengunduh.');
+                ->route('admin.paket-surat.index', $kegiatan->id)
+                ->with('success', 'Jadwal berhasil disimpan. Paket PDF Surat Tugas, SPPD, dan Laporan Hasil siap dibuka.');
         }
 
         return redirect()
@@ -184,17 +193,78 @@ public function create(Request $request)
      * Nomor surat diambil dari field keterangan; pegawai, tanggal, jam, dan
      * lokasi tetap dibaca dari relasi/data kegiatan saat surat ditampilkan.
      */
-    private function simpanDetailSuratOtomatis(Kegiatan $kegiatan): void
+    public static function dasarSuratDefault(): array
     {
-        $dasar = implode("\n", [
-            'A. Peraturan Menteri Keuangan Nomor 119 Tahun 2023 tanggal 10 November 2023 tentang Perubahan atas Peraturan Menteri Keuangan Nomor 113/PMK.05/2012 tentang Perjalanan Dinas Dalam Negeri Bagi Pejabat Negara, Pegawai Negeri, dan Pegawai Tidak Tetap.',
-            'B. Peraturan Daerah Kabupaten Wonosobo Nomor 12 Tahun 2025 tanggal 30 Desember 2025 tentang Anggaran Pendapatan dan Belanja Daerah Kabupaten Wonosobo Tahun 2026.',
-            'C. Peraturan Bupati Wonosobo Nomor 52 Tahun 2025 tanggal 30 Desember 2025 tentang Penjabaran Anggaran Pendapatan dan Belanja Daerah Kabupaten Wonosobo Tahun Anggaran 2026.',
-            'D. Peraturan Bupati Wonosobo Nomor 21 Tahun 2025 tanggal 3 Juli 2025 tentang Standar Satuan Harga dan Standar Biaya Umum Pemerintah Tahun Anggaran 2026.',
+        // B dan C sementara tetap memakai dasar lama, sampai admin mengisi teks baru.
+        return [
+            'A' => 'Peraturan Menteri Keuangan Nomor 119 Tahun 2023 tanggal 10 November 2023 tentang Perubahan atas Peraturan Menteri Keuangan Nomor 113/PMK.05/2012 tentang Perjalanan Dinas Dalam Negeri Bagi Pejabat Negara, Pegawai Negeri, dan Pegawai Tidak Tetap.',
+            'B' => 'Peraturan Daerah Kabupaten Wonosobo Nomor 12 Tahun 2025 tanggal 30 Desember 2025 tentang Anggaran Pendapatan dan Belanja Daerah Kabupaten Wonosobo Tahun 2026.',
+            'C' => 'Peraturan Bupati Wonosobo Nomor 52 Tahun 2025 tanggal 30 Desember 2025 tentang Penjabaran Anggaran Pendapatan dan Belanja Daerah Kabupaten Wonosobo Tahun Anggaran 2026.',
+        ];
+    }
+
+    public static function pecahDasarSurat(?string $dasar): array
+    {
+        $poin = self::dasarSuratDefault();
+
+        if (blank($dasar)) {
+            return $poin;
+        }
+
+        // Data lama berisi A-D; ambil A-C saja. Baris lanjutan tetap dipertahankan.
+        $bagian = preg_split('/(?:^|\R)[ \t]*([A-D])[.)][ \t]*/u', trim($dasar), -1, PREG_SPLIT_DELIM_CAPTURE);
+        if (count($bagian) > 1) {
+            for ($i = 1; $i + 1 < count($bagian); $i += 2) {
+                $huruf = $bagian[$i];
+                $isi = trim($bagian[$i + 1]);
+                if (isset($poin[$huruf]) && $isi !== '') {
+                    $poin[$huruf] = $isi;
+                }
+            }
+        } else {
+            // Pertahankan teks dasar lama yang tidak menggunakan penanda A., B., C.
+            $poin['A'] = trim($dasar);
+        }
+
+        return $poin;
+    }
+
+    private function validasiDetailDokumen(Request $request): array
+    {
+        if (!$request->boolean('detail_dokumen')) {
+            return [];
+        }
+
+        $detail = $request->validate([
+            'dasar_a' => 'required|string|max:500',
+            'dasar_b' => 'required|string|max:500',
+            'dasar_c' => 'required|string|max:500',
+            'tanggal_surat' => 'required|date_format:Y-m-d',
+            'alat_angkut_pilihan' => 'required|in:Kendaraan Dinas,Kendaraan Pribadi,Lainnya',
+            'alat_angkut_lainnya' => 'required_if:alat_angkut_pilihan,Lainnya|nullable|string|max:100',
+            'tanggal_kembali' => 'nullable|date_format:Y-m-d|after_or_equal:tanggal',
+            'hasil_perjalanan' => 'nullable|string|max:1500',
         ]);
 
+        return [
+            'dasar_surat' => implode("\n", [
+                'A. ' . trim($detail['dasar_a']),
+                'B. ' . trim($detail['dasar_b']),
+                'C. ' . trim($detail['dasar_c']),
+            ]),
+            'tanggal_surat' => $detail['tanggal_surat'],
+            'alat_angkut' => $detail['alat_angkut_pilihan'] === 'Lainnya'
+                ? trim($detail['alat_angkut_lainnya'])
+                : $detail['alat_angkut_pilihan'],
+            'tanggal_kembali' => $detail['tanggal_kembali'] ?? null,
+            'hasil_perjalanan' => $detail['hasil_perjalanan'] ?? null,
+        ];
+    }
+
+    private function simpanDetailSuratOtomatis(Kegiatan $kegiatan, array $detailDokumen = []): void
+    {
         $tujuan = 'Melaksanakan kegiatan ' . $kegiatan->nama_kegiatan
-            . ' pada tanggal ' . Carbon::parse($kegiatan->tanggal)->translatedFormat('d F Y')
+            . ' pada tanggal ' . Carbon::parse($kegiatan->tanggal)->locale('id')->translatedFormat('d F Y')
             . ' pukul ' . substr((string) $kegiatan->jam, 0, 5)
             . ' di ' . $kegiatan->lokasi . '.';
 
@@ -202,16 +272,23 @@ public function create(Request $request)
             ->where('kegiatan_id', $kegiatan->id)
             ->first();
 
+        $dasar = [];
+        foreach (self::pecahDasarSurat($detailLama->dasar_surat ?? null) as $huruf => $isi) {
+            $dasar[] = $huruf . '. ' . $isi;
+        }
+
+        $dataSurat = [
+            'nomor_surat' => $kegiatan->keterangan,
+            'dasar_surat' => implode("\n", $dasar),
+            'tujuan_tugas' => $tujuan,
+            'tanggal_surat' => $detailLama->tanggal_surat ?? now('Asia/Jakarta')->toDateString(),
+            'updated_at' => now(),
+            'created_at' => $detailLama->created_at ?? now(),
+        ];
+
         DB::table('surat_tugas_details')->updateOrInsert(
             ['kegiatan_id' => $kegiatan->id],
-            [
-                'nomor_surat' => $kegiatan->keterangan,
-                'dasar_surat' => $dasar,
-                'tujuan_tugas' => $tujuan,
-                'tanggal_surat' => $detailLama->tanggal_surat ?? now()->toDateString(),
-                'updated_at' => now(),
-                'created_at' => $detailLama->created_at ?? now(),
-            ]
+            array_replace($dataSurat, $detailDokumen)
         );
     }
 
@@ -223,12 +300,13 @@ public function create(Request $request)
     {
         abort_unless(auth()->user()->role === 'pegawai', 403);
 
-        $bulan = $request->query('bulan', now()->format('Y-m'));
+        $bulanBerjalan = now('Asia/Jakarta')->format('Y-m');
+        $bulan = $request->query('bulan', $bulanBerjalan);
 
         try {
-            $awalBulan = Carbon::createFromFormat('!Y-m', $bulan);
+            $awalBulan = Carbon::createFromFormat('!Y-m', $bulan, 'Asia/Jakarta');
         } catch (\Exception $e) {
-            $awalBulan = now()->startOfMonth();
+            $awalBulan = Carbon::createFromFormat('!Y-m', $bulanBerjalan, 'Asia/Jakarta');
             $bulan = $awalBulan->format('Y-m');
         }
 
@@ -265,6 +343,7 @@ public function create(Request $request)
 
         return view('pegawai.jadwal-pegawai', compact(
             'bulan',
+            'bulanBerjalan',
             'awalBulan',
             'akhirBulan',
             'pegawaiList',
@@ -277,8 +356,35 @@ public function create(Request $request)
     // UPDATE JADWAL
     // ==========================================
 
+    public function edit(Kegiatan $kegiatan)
+    {
+        abort_unless(auth('admin')->user()?->role === 'admin', 403);
+
+        $kegiatan->load('pegawai');
+        $pegawaiList = Pegawai::orderBy('nama')->get();
+        $tanggal = Carbon::parse($kegiatan->tanggal)->format('Y-m-d');
+        $shift = $kegiatan->shift ?? 'Pagi';
+        $pegawaiId = null;
+        $pegawaiTerpilih = $kegiatan->pegawai->pluck('id')->all();
+
+        $detailSurat = DB::table('surat_tugas_details')
+            ->where('kegiatan_id', $kegiatan->id)
+            ->first();
+        $nomorSurat = filled($detailSurat->nomor_surat ?? null)
+            ? $detailSurat->nomor_surat : $kegiatan->keterangan;
+        $dasarSurat = self::pecahDasarSurat($detailSurat->dasar_surat ?? null);
+
+        return view('admin.jadwal-form', compact(
+            'kegiatan', 'pegawaiList', 'tanggal', 'shift',
+            'pegawaiId', 'pegawaiTerpilih', 'nomorSurat',
+            'dasarSurat', 'detailSurat'
+        ));
+    }
+
     public function update(Request $request, Kegiatan $kegiatan)
     {
+        abort_unless(auth('admin')->user()?->role === 'admin', 403);
+
         $data = $request->validate([
             'nama_kegiatan' => 'required|string|max:255',
             'jenis_keperluan' => 'required|in:surat_tugas,perjalanan_dinas,hasil_pyd,laporan_hasil,kegiatan',
@@ -291,6 +397,8 @@ public function create(Request $request)
             'pegawai_ids' => 'required|array|min:1',
             'pegawai_ids.*' => 'required|integer|distinct|exists:pegawai,id',
         ]);
+
+        $detailDokumen = $this->validasiDetailDokumen($request);
 
         $jamMulai = (int) substr($data['jam'], 0, 2);
         $data['shift'] = $jamMulai < 12 ? 'Pagi' : 'Siang';
@@ -316,19 +424,28 @@ public function create(Request $request)
             }
         }
 
-        DB::transaction(function () use ($kegiatan, $data, $pegawaiIds) {
+        DB::transaction(function () use ($kegiatan, $data, $pegawaiIds, $detailDokumen) {
             $kegiatan->update($data);
             $kegiatan->pegawai()->sync($pegawaiIds);
 
-            if ($kegiatan->jenis_keperluan === 'surat_tugas' && $kegiatan->status !== 'dibatalkan') {
-                $this->simpanDetailSuratOtomatis($kegiatan->fresh());
+            if ($kegiatan->status !== 'dibatalkan') {
+                $this->simpanDetailSuratOtomatis($kegiatan->fresh(), $detailDokumen);
             }
         });
 
-        if ($kegiatan->jenis_keperluan === 'surat_tugas' && $kegiatan->status !== 'dibatalkan') {
+        // Form edit kalender kembali ke bulan tanggal pelaksanaan yang baru.
+        if ($request->boolean('kembali_ke_kalender')) {
             return redirect()
-                ->route('admin.surat-tugas.preview', $kegiatan->id)
-                ->with('success', 'Jadwal berhasil diperbarui dan data Surat Tugas disinkronkan. Silakan periksa pratinjau.');
+                ->route('admin.jadwal-pegawai', [
+                    'bulan' => Carbon::parse($kegiatan->tanggal)->format('Y-m')
+                ])
+                ->with('success', 'Jadwal berhasil diperbarui. Ketiga dokumen mengikuti perubahan jadwal.');
+        }
+
+        if ($kegiatan->status !== 'dibatalkan') {
+            return redirect()
+                ->route('admin.paket-surat.index', $kegiatan->id)
+                ->with('success', 'Jadwal berhasil diperbarui. Ketiga dokumen telah disinkronkan dengan jadwal.');
         }
 
         return redirect()
@@ -347,7 +464,9 @@ public function create(Request $request)
         $kegiatanBentrok = Kegiatan::query()
             ->whereDate('tanggal', $tanggal)
             ->where('shift', $shift)
-            ->where('status', '!=', 'dibatalkan')
+            ->where(function ($query) {
+                $query->whereNull('status')->orWhere('status', '!=', 'dibatalkan');
+            })
             ->when($kecualiKegiatanId, function ($query) use ($kecualiKegiatanId) {
                 $query->where('id', '!=', $kecualiKegiatanId);
             })
@@ -415,7 +534,8 @@ public function create(Request $request)
 
         $pdf = Pdf::loadView(
             'admin.surat-tugas-preview',
-            $this->dataSurat($kegiatan)
+            $this->dataSurat($kegiatan),
+            ['isPdf' => true]
         )->setPaper('a4', 'portrait');
 
         return $pdf->download(
@@ -629,7 +749,8 @@ public function create(Request $request)
             foreach ($kegiatanList as $kegiatan) {
                 $pdf = Pdf::loadView(
                     'admin.surat-tugas-preview',
-                    $this->dataSurat($kegiatan)
+                    $this->dataSurat($kegiatan),
+                    ['isPdf' => true]
                 )->setPaper('a4', 'portrait');
 
                 $namaPdf = 'Surat-' . $kegiatan->id . '.pdf';

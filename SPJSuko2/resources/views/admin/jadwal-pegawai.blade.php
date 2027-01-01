@@ -305,7 +305,7 @@
         min-width: 100%;
         border-collapse: separate;
         border-spacing: 0;
-        table-layout: fixed;
+        table-layout: auto;
         font-size: 11px;
     }
 
@@ -326,6 +326,7 @@
     .calendar-table th.col-nama {
         width: 170px;
         min-width: 170px;
+        white-space: nowrap;
     }
 
     .calendar-table th.col-nama-body {
@@ -334,6 +335,7 @@
         text-align: left;
         background: #f8fafc;
         padding: 8px;
+        white-space: nowrap;
     }
 
     .calendar-table td.jadwal-cell {
@@ -383,6 +385,7 @@
     .nama-pegawai {
         font-size: 11px;
         font-weight: 700;
+        white-space: nowrap;
     }
 
     .calendar-table thead th {
@@ -766,8 +769,15 @@
     }
 
     .btn-edit {
-        background: #dbeafe;
-        color: #1d4ed8;
+        background: #1e5b91;
+        color: #fff !important;
+        width: 100%;
+        min-height: 38px;
+        box-sizing: border-box;
+    }
+
+    .btn-edit:hover {
+        background: #164570;
     }
 
     .btn-unduh {
@@ -775,9 +785,33 @@
         color: #166534;
     }
 
-    .btn-hapus {
-        background: #fee2e2;
-        color: #b91c1c;
+    .aksi-kelola {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+        width: 100%;
+    }
+
+    .aksi-kelola .form-hapus {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .aksi-kelola .btn-hapus {
+        background: #dc2626;
+        color: #fff;
+        width: 100%;
+        min-height: 38px;
+        box-sizing: border-box;
+    }
+
+    .aksi-kelola .btn-hapus:hover {
+        background: #b91c1c;
+    }
+
+    .aksi-kelola .btn-hapus:disabled {
+        opacity: .65;
+        cursor: wait;
     }
 
     .aksi-buttons form {
@@ -1027,10 +1061,10 @@
                                                 return $kegiatan->status !== 'dibatalkan';
                                             });
 
-                                        if ($isTanggalMerah) {
-                                            $kelasWarna = 'hari-libur';
-                                        } elseif ($kegiatanAktif->isNotEmpty()) {
+                                        if ($kegiatanAktif->isNotEmpty()) {
                                             $kelasWarna = 'ada-dinas';
+                                        } elseif ($isTanggalMerah) {
+                                            $kelasWarna = 'hari-libur';
                                         } else {
                                             $kelasWarna = 'kosong';
                                         }
@@ -1050,15 +1084,16 @@
                                                 'keterangan' => $kegiatan->keterangan,
                                                 'status' => $kegiatan->status,
                                                 'pegawai_ids' => $kegiatan->pegawai->pluck('id')->values(),
+                                                'edit_url' => route('admin.jadwal-pegawai.edit', $kegiatan->id),
                                                 'delete_url' => route('admin.jadwal-pegawai.destroy', $kegiatan->id),
                                             ];
                                         })->values();
                                     @endphp
 
                                     <td class="jadwal-cell {{ $kelasWarna }}"
-                                        title="{{ $namaLibur ?? ($isMinggu ? 'Hari Minggu' : ($kegiatanAktif->isNotEmpty() ? 'Klik untuk melihat jadwal' : 'Klik untuk menambahkan jadwal')) }}"
+                                        title="{{ $kegiatanAktif->isNotEmpty() ? 'Klik untuk mengedit, menghapus, atau mengunduh surat' : ($namaLibur ?? ($isMinggu ? 'Hari Minggu' : 'Klik untuk menambahkan jadwal')) }}"
 
-                                        @if(!$isTanggalMerah)
+                                        @if(!$isTanggalMerah || $kegiatanAktif->isNotEmpty())
 
                                             @if($kegiatanAktif->isNotEmpty())
 
@@ -1109,7 +1144,7 @@
     <div class="modal-box aksi-box">
 
         <div class="modal-header">
-            <h3>Unduh Surat Kegiatan</h3>
+            <h3>Kelola Jadwal Kegiatan</h3>
 
             <button type="button"
                     class="modal-close"
@@ -1119,7 +1154,7 @@
         </div>
 
         <div class="aksi-info" id="infoAksi">
-            Pilih surat yang ingin diunduh.
+            Pilih edit, hapus, atau unduh surat kegiatan.
         </div>
 
         <div class="aksi-list" id="daftarAksi"></div>
@@ -1846,8 +1881,62 @@ if (lokasiBaru || lokasiLama) {
             const lokasi = document.createElement('p');
             lokasi.textContent = 'Lokasi: ' + (kegiatan.lokasi || '-');
 
+            const jam = document.createElement('p');
+            jam.textContent = 'Jam mulai: ' + (kegiatan.jam || '-');
+
             const tombol = document.createElement('div');
             tombol.className = 'aksi-buttons';
+
+            // EDIT DAN HAPUS BERADA DALAM SATU BARIS
+            const grupKelola = document.createElement('div');
+            grupKelola.className = 'aksi-kelola';
+
+            const edit = document.createElement('a');
+            edit.className = 'btn-edit';
+            edit.href = kegiatan.edit_url;
+            edit.textContent = 'Edit Jadwal';
+            grupKelola.appendChild(edit);
+
+            const formHapus = document.createElement('form');
+            formHapus.className = 'form-hapus';
+            formHapus.method = 'POST';
+            formHapus.action = kegiatan.delete_url;
+
+            const token = document.createElement('input');
+            token.type = 'hidden';
+            token.name = '_token';
+            token.value = tokenCSRF;
+            formHapus.appendChild(token);
+
+            const metode = document.createElement('input');
+            metode.type = 'hidden';
+            metode.name = '_method';
+            metode.value = 'DELETE';
+            formHapus.appendChild(metode);
+
+            const hapus = document.createElement('button');
+            hapus.type = 'submit';
+            hapus.className = 'btn-hapus';
+            hapus.textContent = 'Hapus';
+            formHapus.appendChild(hapus);
+
+            formHapus.addEventListener('submit', function (event) {
+                const yakin = window.confirm(
+                    'Hapus jadwal "' + (kegiatan.nama_kegiatan || 'Kegiatan') +
+                    '"? Jadwal seluruh pegawai yang terkait dan surat kegiatan ini juga akan dihapus.'
+                );
+
+                if (!yakin) {
+                    event.preventDefault();
+                    return;
+                }
+
+                hapus.disabled = true;
+                hapus.textContent = 'Menghapus...';
+            });
+
+            grupKelola.appendChild(formHapus);
+            tombol.appendChild(grupKelola);
 
             // TOMBOL UNDUH DOKUMEN PDF LANGSUNG
             if (kegiatan.status !== 'dibatalkan') {
@@ -1878,6 +1967,7 @@ if (lokasiBaru || lokasiLama) {
 
             item.appendChild(nama);
             item.appendChild(tanggal);
+            item.appendChild(jam);
             item.appendChild(lokasi);
             item.appendChild(tombol);
 

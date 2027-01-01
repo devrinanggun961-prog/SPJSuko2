@@ -441,7 +441,7 @@ body.sidebar-collapsed .main {
     <a href="{{ route('admin.jadwal-pegawai') }}"
        class="{{ request()->routeIs('admin.jadwal-pegawai*') ? 'active' : '' }}">
         <span class="menu-icon">📅</span>
-        Jadwal Pegawai 
+        Jadwal Kegiatan
     </a>
 
     {{-- 4. Dokumen Digital --}}

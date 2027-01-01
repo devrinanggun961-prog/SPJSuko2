@@ -97,26 +97,66 @@
     }
 
     .table-wrap {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
         overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
     }
 
     .pegawai-table {
         width: 100%;
+        min-width: 100%;
         border-collapse: collapse;
-        min-width: 700px;
+        table-layout: auto;
     }
 
+    /* Pangkat mengikuti isi terpanjang agar tidak ada ruang kosong lebar sebelum Jabatan. */
+    .pegawai-table col.kolom-no { width: 46px; }
+    .pegawai-table col.kolom-nama,
+    .pegawai-table col.kolom-pangkat { width: 1%; }
+    .pegawai-table col.kolom-nip { width: auto; }
+    .pegawai-table col.kolom-jabatan { width: 122px; }
+    .pegawai-table col.kolom-aksi { width: 140px; }
+
+    /* Semua sel tetap satu baris dan memperoleh lebar sesuai isi. */
     .pegawai-table th,
     .pegawai-table td {
-        padding: 13px;
+        padding: 13px 9px;
         border-bottom: 1px solid #e5e7eb;
         text-align: left;
         font-size: 13px;
+        white-space: nowrap;
+        overflow-wrap: normal;
+        word-break: normal;
+        vertical-align: middle;
+    }
+
+    .pegawai-table th:nth-child(4),
+    .pegawai-table td:nth-child(4) {
+        padding-right:16px;
+    }
+
+    .pegawai-table th:nth-child(5),
+    .pegawai-table td:nth-child(5) {
+        padding-left: 6px;
+        padding-right: 1px;
     }
 
     .pegawai-table th {
         background: #f1f5f9;
         color: #334155;
+    }
+
+    /* Jarak antara Nama Pegawai dan NIP tetap rapat. */
+    .pegawai-table th:nth-child(2),
+    .pegawai-table td:nth-child(2) {
+        padding-right: 6px;
+    }
+
+    .pegawai-table th:nth-child(3),
+    .pegawai-table td:nth-child(3) {
+        padding-left: 6px;
     }
 
     .pegawai-table tbody tr:hover {
@@ -304,6 +344,56 @@
     background: #115e59;
 }
 
+
+
+    /* Ikon dan judul kolom Aksi dipusatkan pada kolom yang sama */
+    .pegawai-table th.aksi-kolom,
+    .pegawai-table td.aksi-kolom {
+        text-align: center;
+        vertical-align: middle;
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .pegawai-table .aksi {
+        align-items: center;
+        justify-content: center;
+        flex-wrap: nowrap;
+    }
+
+    .pegawai-table .aksi form {
+        display: flex;
+        margin: 0;
+    }
+
+    .pegawai-table .aksi .btn-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        flex-shrink: 0;
+        box-sizing: border-box;
+        color: #fff;
+    }
+
+    .pegawai-table .aksi .btn-icon svg {
+        width: 18px;
+        height: 18px;
+        display: block;
+        flex-shrink: 0;
+        pointer-events: none;
+    }
+
+    .pegawai-table .aksi .btn-edit:hover { background: #d97706; }
+    .pegawai-table .aksi .btn-hapus:hover { background: #b91c1c; }
+
+    .pegawai-table .aksi .btn-icon:focus-visible {
+        outline: 2px solid #2563eb;
+        outline-offset: 2px;
+    }
+
 </style>
 
 <div class="pegawai-container">
@@ -411,6 +501,14 @@
         <div class="table-wrap">
 
             <table class="pegawai-table">
+                <colgroup>
+                    <col class="kolom-no">
+                    <col class="kolom-nama">
+                    <col class="kolom-nip">
+                    <col class="kolom-pangkat">
+                    <col class="kolom-jabatan">
+                    <col class="kolom-aksi">
+                </colgroup>
 
                 <thead>
                     <tr>
@@ -419,7 +517,7 @@
                         <th>NIP</th>
                         <th>Pangkat/Gol</th>
                         <th>Jabatan</th>
-                        <th>Aksi</th>
+                        <th class="aksi-kolom">Aksi</th>
                     </tr>
                 </thead>
 
@@ -439,20 +537,24 @@
 
                             <td>{{ $item->jabatan ?: '-' }}</td>
 
-                            <td>
+                            <td class="aksi-kolom">
                                 <div class="aksi">
 
 {{-- LIHAT KEGIATAN (HALAMAN TERPISAH) --}}
                                     <a href="{{ route('admin.data-pegawai', ['riwayat' => $item->id]) }}"
-                                       class="btn btn-lihat">
-                                        Lihat
+                                       class="btn btn-lihat btn-icon"
+                                       title="Lihat riwayat kegiatan"
+                                       aria-label="Lihat riwayat kegiatan">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                                     </a>
 
 
                                     {{-- EDIT --}}
                                     <button
                                         type="button"
-                                        class="btn btn-edit"
+                                        class="btn btn-edit btn-icon"
+                                        title="Edit data pegawai"
+                                        aria-label="Edit data pegawai"
                                         onclick="bukaModalEdit(this)"
                                         data-id="{{ $item->id }}"
                                         data-nama="{{ $item->nama }}"
@@ -460,7 +562,7 @@
                                         data-pangkat="{{ $item->pangkat_gol }}"
                                         data-jabatan="{{ $item->jabatan }}"
                                     >
-                                        Edit
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m16 3 5 5M4 20l5-1 12-12a2 2 0 0 0-4-4L5 15l-1 5Z"/><path d="M4 20h5"/></svg>
                                     </button>
 
                                     {{-- HAPUS --}}
@@ -472,8 +574,8 @@
                                         @csrf
                                         @method('DELETE')
 
-                                        <button type="submit" class="btn btn-hapus">
-                                            Hapus
+                                        <button type="submit" class="btn btn-hapus btn-icon" title="Hapus pegawai" aria-label="Hapus pegawai">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>
                                         </button>
                                     </form>
 

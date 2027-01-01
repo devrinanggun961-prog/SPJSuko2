@@ -12,6 +12,7 @@ use App\Http\Controllers\DokumenDigitalController;
 use App\Http\Controllers\SuratTugasController;
 use App\Http\Controllers\PaketSuratController;
 use App\Http\Controllers\PortalPegawaiController;
+use App\Http\Controllers\AdminPasswordRecoveryController;
 
 use App\Models\Pegawai;
 use App\Models\User;
@@ -62,6 +63,21 @@ Route::post('/login', function (Request $request) {
     return redirect()->route('admin.dashboard');
 
 })->name('login.process');
+
+
+// =====================================================
+// PEMULIHAN PASSWORD ADMIN (TANPA LOGIN, DENGAN CSRF)
+// =====================================================
+Route::get('/admin/lupa-password', [AdminPasswordRecoveryController::class, 'forgot'])
+    ->name('admin.password.request');
+Route::post('/admin/lupa-password', [AdminPasswordRecoveryController::class, 'sendLink'])
+    ->middleware('throttle:5,10')->name('admin.password.email');
+Route::get('/admin/reset-password/link/{token}', [AdminPasswordRecoveryController::class, 'open'])
+    ->where('token', '[a-f0-9]{64}')->middleware('throttle:20,1')->name('admin.password.open');
+Route::get('/admin/reset-password', [AdminPasswordRecoveryController::class, 'form'])
+    ->middleware('throttle:30,1')->name('admin.password.form');
+Route::post('/admin/reset-password', [AdminPasswordRecoveryController::class, 'reset'])
+    ->middleware('throttle:10,10')->name('admin.password.update');
 
 
 // =====================================================
@@ -146,7 +162,13 @@ Route::middleware(['auth:admin'])->group(function () {
     ])->name('admin.jadwal-pegawai.store');
 
 
-    // EDIT JADWAL
+    // HALAMAN EDIT JADWAL (khusus admin)
+    Route::get('/admin/jadwal-pegawai/{kegiatan}/edit', [
+        JadwalDinasController::class,
+        'edit'
+    ])->name('admin.jadwal-pegawai.edit');
+
+    // SIMPAN PERUBAHAN JADWAL
     Route::put('/admin/jadwal-pegawai/{kegiatan}', [
         JadwalDinasController::class,
         'update'
@@ -375,6 +397,7 @@ Route::middleware(['auth:admin'])->group(function () {
         $admin->name = $data['name'];
 
         if ($admin->email !== $data['username']) {
+            \Illuminate\Support\Facades\Password::broker('users')->deleteToken($admin);
             $admin->email = $data['username'];
             $admin->username_changed_at = now();
         }
@@ -413,6 +436,7 @@ Route::middleware(['auth:admin'])->group(function () {
         ]);
 
         // Model User menggunakan cast hashed. Password tidak pernah disimpan dalam bentuk asli.
+        \Illuminate\Support\Facades\Password::broker('users')->deleteToken($admin);
         $admin->password = $data['password'];
         $admin->password_changed_at = now();
         $admin->save();
