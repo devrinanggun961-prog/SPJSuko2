@@ -79,33 +79,63 @@
         background: #eaf2fa;
     }
 
-    .lokasi-info {
+    .lokasi-search-wrap {
+        position: relative;
+    }
+
+    .lokasi-dropdown {
         display: none;
-        margin-top: 10px;
+        position: absolute;
+        top: calc(100% + 5px);
+        left: 0;
+        right: 0;
+        max-height: 280px;
+        overflow-y: auto;
+        background: white;
+        border: 1px solid #d5dce5;
+        border-radius: 8px;
+        box-shadow: 0 8px 20px rgba(0,0,0,.12);
+        z-index: 1000;
+    }
+
+    .lokasi-dropdown.tampil {
+        display: block;
+    }
+
+    .lokasi-group-title {
+        padding: 10px 13px;
+        background: #eef3f8;
+        color: #123b64;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .lokasi-option {
+        display: block;
+        width: 100%;
         padding: 11px 13px;
+        border: none;
+        border-bottom: 1px solid #eee;
+        background: white;
+        text-align: left;
+        cursor: pointer;
+        color: #334155;
+        font-size: 14px;
+    }
+
+    .lokasi-option:hover {
+        background: #eaf2fa;
+        color: #123b64;
+    }
+
+    .lokasi-info {
+        margin-top: 10px;
+        padding: 10px 12px;
         border-radius: 7px;
         background: #f0fdf4;
-        border: 1px solid #bbf7d0;
         color: #166534;
         font-size: 13px;
-        font-weight: 600;
-    }
-
-    .lokasi-info.tampil {
-        display: block;
-    }
-
-    .form-help {
-        color: #64748b;
-        font-size: 12px;
-        margin-top: 6px;
-        display: block;
-    }
-
-    .error-text {
-        color: #dc2626;
-        font-size: 13px;
-        margin-top: 5px;
+        display: none;
     }
 
     .form-actions {
@@ -139,6 +169,18 @@
         background: #125232;
     }
 
+    .error-text {
+        color: #dc2626;
+        font-size: 13px;
+        margin-top: 5px;
+    }
+
+    .form-help {
+        color: #64748b;
+        font-size: 12px;
+        margin-top: 6px;
+    }
+
     @media(max-width: 700px) {
         .form-grid,
         .pegawai-list {
@@ -157,7 +199,7 @@
 
     <p>
         Masukkan informasi kegiatan dan pegawai yang bertugas.
-        Surat akan dibuat otomatis setelah jadwal disimpan.
+        Surat Tugas, SPPD (depan dan belakang), dan Laporan Hasil akan tersedia otomatis setelah jadwal disimpan.
     </p>
 
     <div class="form-card">
@@ -206,6 +248,7 @@
 
                 </div>
 
+
                 {{-- PEGAWAI --}}
                 <div class="form-group full">
 
@@ -247,11 +290,12 @@
                         <div class="error-text">{{ $message }}</div>
                     @enderror
 
-                    <small class="form-help">
+                    <div class="form-help">
                         Centang satu atau beberapa pegawai yang bertugas.
-                    </small>
+                    </div>
 
                 </div>
+
 
                 {{-- NAMA KEGIATAN --}}
                 <div class="form-group full">
@@ -270,6 +314,7 @@
 
                 </div>
 
+
                 {{-- TANGGAL --}}
                 <div class="form-group">
 
@@ -286,6 +331,7 @@
                     @enderror
 
                 </div>
+
 
                 {{-- JAM --}}
                 <div class="form-group">
@@ -309,82 +355,180 @@
 
                 </div>
 
+
                 {{-- LOKASI --}}
                 <div class="form-group full">
 
-                    <label for="lokasi_pilihan">
-                        Lokasi Kegiatan *
-                    </label>
+                    <label>Lokasi Kegiatan *</label>
 
-                    {{-- PILIH DESA / SEKOLAH / LAINNYA --}}
-                    <select id="lokasi_pilihan"
-                            class="form-control">
-
-                        <option value="">
-                            -- Pilih Desa, Sekolah, atau Lainnya --
-                        </option>
+                    <select id="lokasi_pilihan" class="form-control" required>
+                        <option value="">-- Pilih Desa, Sekolah, atau Lainnya --</option>
 
                         <optgroup label="Desa">
 
-                            <option value="desa:Tlogo">Desa Tlogo</option>
-                            <option value="desa:Pucungwetan">Desa Pucungwetan</option>
-                            <option value="desa:Pulus">Desa Pulus</option>
-                            <option value="desa:Kalibening">Desa Kalibening</option>
-                            <option value="desa:Garunglor">Desa Garunglor</option>
-                            <option value="desa:Kajeksan">Desa Kajeksan</option>
-                            <option value="desa:Kupangan">Desa Kupangan</option>
+                            <option value="Tlogo">Desa Tlogo</option>
+
+                            <option value="Pucungwetan">
+                                Desa Pucungwetan
+                            </option>
+
+                            <option value="Pulus">Desa Pulus</option>
+
+                            <option value="Kalibening">
+                                Desa Kalibening
+                            </option>
+
+                            <option value="Garunglor">
+                                Desa Garunglor
+                            </option>
+
+                            <option value="Kajeksan">
+                                Desa Kajeksan
+                            </option>
+
+                            <option value="Kupangan">Desa Kupangan</option>
 
                         </optgroup>
+
 
                         <optgroup label="Sekolah">
 
                             <option value="SDN 01 Tlogo">SDN 01 Tlogo</option>
                             <option value="SDN 02 Tlogo">SDN 02 Tlogo</option>
                             <option value="SDN 03 Tlogo">SDN 03 Tlogo</option>
-                            <option value="SDN 01 Pucungwetan">SDN 01 Pucungwetan</option>
-                            <option value="SDN 02 Pucungwetan">SDN 02 Pucungwetan</option>
+
+                            <option value="SDN 01 Pucungwetan">
+                                SDN 01 Pucungwetan
+                            </option>
+
+                            <option value="SDN 02 Pucungwetan">
+                                SDN 02 Pucungwetan
+                            </option>
+
                             <option value="SDN Pulus">SDN Pulus</option>
-                            <option value="SDN 01 Kalibening">SDN 01 Kalibening</option>
-                            <option value="SDN 02 Kalibening">SDN 02 Kalibening</option>
-                            <option value="SDN 01 Garunglor">SDN 01 Garunglor</option>
-                            <option value="SDN 02 Garunglor">SDN 02 Garunglor</option>
+
+                            <option value="SDN 01 Kalibening">
+                                SDN 01 Kalibening
+                            </option>
+
+                            <option value="SDN 02 Kalibening">
+                                SDN 02 Kalibening
+                            </option>
+
+                            <option value="SDN 01 Garunglor">
+                                SDN 01 Garunglor
+                            </option>
+
+                            <option value="SDN 02 Garunglor">
+                                SDN 02 Garunglor
+                            </option>
+
                             <option value="SDN Kajeksan">SDN Kajeksan</option>
                             <option value="SDN Kupangan">SDN Kupangan</option>
 
-                            <option value="SMP N 3 Sukoharjo">SMP N 3 Sukoharjo</option>
-                            <option value="SMP N 4 Satu Atap Sukoharjo">SMP N 4 Satu Atap Sukoharjo</option>
-                            <option value="MTs Al Fikri Sukoharjo">MTs Al Fikri Sukoharjo</option>
+                            <option value="SMP N 3 Sukoharjo">
+                                SMP N 3 Sukoharjo
+                            </option>
+
+                            <option value="SMP N 4 Satu Atap Sukoharjo">
+                                SMP N 4 Satu Atap Sukoharjo
+                            </option>
+
+                            <option value="MTs Al Fikri Sukoharjo">
+                                MTs Al Fikri Sukoharjo
+                            </option>
+
                             <option value="MA Andalusia">MA Andalusia</option>
 
-                            <option value="TK Melati Kupangan">TK Melati Kupangan</option>
-                            <option value="TK Kalibening 2">TK Kalibening 2</option>
-                            <option value="TK Pertiwi 1 Tlogo">TK Pertiwi 1 Tlogo</option>
-                            <option value="TK Pertiwi 2 Tlogo">TK Pertiwi 2 Tlogo</option>
-                            <option value="TK Pertiwi 3 Tlogo">TK Pertiwi 3 Tlogo</option>
-                            <option value="TK Tunas Harapan Kalibening">TK Tunas Harapan Kalibening</option>
-                            <option value="TK Setyarini Pucungwetan">TK Setyarini Pucungwetan</option>
-                            <option value="TK Setiabudi Kajeksan">TK Setiabudi Kajeksan</option>
-                            <option value="TK Garunglor 1">TK Garunglor 1</option>
-                            <option value="TK Garunglor 2">TK Garunglor 2</option>
-                            <option value="TK Pertiwi Pulus">TK Pertiwi Pulus</option>
+                            <option value="TK Melati Kupangan">
+                                TK Melati Kupangan
+                            </option>
 
-                            <option value="RA Masyitoh Kalibening">RA Masyitoh Kalibening</option>
-                            <option value="RA Masyitoh Banaran">RA Masyitoh Banaran</option>
+                            <option value="TK Kalibening 2">
+                                TK Kalibening 2
+                            </option>
 
-                            <option value="PAUD Melati Kupangan">PAUD Melati Kupangan</option>
-                            <option value="PAUD Tunas Bangsa Tlogo">PAUD Tunas Bangsa Tlogo</option>
-                            <option value="PAUD Mentari Pucungwetan">PAUD Mentari Pucungwetan</option>
-                            <option value="PAUD Setiabudi Kajeksan">PAUD Setiabudi Kajeksan</option>
-                            <option value="PAUD Pelangiku">PAUD Pelangiku</option>
+                            <option value="TK Pertiwi 1 Tlogo">
+                                TK Pertiwi 1 Tlogo
+                            </option>
 
-                            <option value="KB Mutiara Laut Kalibening">KB Mutiara Laut Kalibening</option>
-                            <option value="KB Tunas Harapan Kalibening">KB Tunas Harapan Kalibening</option>
+                            <option value="TK Pertiwi 2 Tlogo">
+                                TK Pertiwi 2 Tlogo
+                            </option>
+
+                            <option value="TK Pertiwi 3 Tlogo">
+                                TK Pertiwi 3 Tlogo
+                            </option>
+
+                            <option value="TK Tunas Harapan Kalibening">
+                                TK Tunas Harapan Kalibening
+                            </option>
+
+                            <option value="TK Setyarini Pucungwetan">
+                                TK Setyarini Pucungwetan
+                            </option>
+
+                            <option value="TK Setiabudi Kajeksan">
+                                TK Setiabudi Kajeksan
+                            </option>
+
+                            <option value="TK Garunglor 1">
+                                TK Garunglor 1
+                            </option>
+
+                            <option value="TK Garunglor 2">
+                                TK Garunglor 2
+                            </option>
+
+                            <option value="TK Pertiwi Pulus">
+                                TK Pertiwi Pulus
+                            </option>
+
+                            <option value="RA Masyitoh Kalibening">
+                                RA Masyitoh Kalibening
+                            </option>
+
+                            <option value="RA Masyitoh Banaran">
+                                RA Masyitoh Banaran
+                            </option>
+
+                            <option value="PAUD Melati Kupangan">
+                                PAUD Melati Kupangan
+                            </option>
+
+                            <option value="PAUD Tunas Bangsa Tlogo">
+                                PAUD Tunas Bangsa Tlogo
+                            </option>
+
+                            <option value="PAUD Mentari Pucungwetan">
+                                PAUD Mentari Pucungwetan
+                            </option>
+
+                            <option value="PAUD Setiabudi Kajeksan">
+                                PAUD Setiabudi Kajeksan
+                            </option>
+
+                            <option value="PAUD Pelangiku">
+                                PAUD Pelangiku
+                            </option>
+
+                            <option value="KB Mutiara Laut Kalibening">
+                                KB Mutiara Laut Kalibening
+                            </option>
+
+                            <option value="KB Tunas Harapan Kalibening">
+                                KB Tunas Harapan Kalibening
+                            </option>
 
                         </optgroup>
 
-                        <option value="__lainnya__">
-                            Lainnya (Ketik Lokasi Sendiri)
-                        </option>
+                        <optgroup label="Lainnya">
+
+                            <option value="__lainnya__">
+                                Lokasi lainnya
+                            </option>
+
+                        </optgroup>
 
                     </select>
 
@@ -392,59 +536,49 @@
                     <div id="dusunContainer"
                          style="display:none; margin-top:15px;">
 
-                        <label for="dusun_pilihan">
-                            Pilih Dusun *
-                        </label>
+                        <label>Pilih Dusun *</label>
 
                         <select id="dusun_pilihan"
                                 class="form-control">
 
-                            <option value="">
-                                -- Pilih Dusun --
-                            </option>
+                            <option value="">Pilih dusun</option>
 
                         </select>
 
                     </div>
 
-                    {{-- INPUT LOKASI LAINNYA --}}
-                    <div id="lokasiLainnya"
-                         style="display:none; margin-top:15px;">
 
-                        <label for="lokasi_manual">
-                            Masukkan Lokasi *
-                        </label>
-
-                        <input type="text"
-                               id="lokasi_manual"
-                               class="form-control"
-                               placeholder="Masukkan nama lokasi lainnya...">
-
-                    </div>
-
-                    {{-- INPUT LOKASI UNTUK DATABASE --}}
+                    {{-- INPUT LOKASI YANG DIKIRIM --}}
                     <input type="hidden"
                            name="lokasi"
                            id="lokasi"
                            value="{{ old('lokasi') }}">
 
-                    {{-- NOTIFIKASI HIJAU --}}
-                    <div class="lokasi-info"
-                         id="lokasiInfo"></div>
+                    {{-- LOKASI LAINNYA --}}
+                    <div id="lokasiLainnya"
+                         style="display:none; margin-top:12px;">
+
+                        <input type="text"
+                               id="lokasi_manual"
+                               class="form-control"
+                               placeholder="Masukkan nama lokasi lainnya">
+
+                    </div>
+
+                    <div class="lokasi-info" id="lokasiInfo"></div>
 
                     @error('lokasi')
                         <div class="error-text">{{ $message }}</div>
                     @enderror
 
                     <small class="form-help">
-                        Pilih desa untuk menampilkan daftar dusun.
-                        Sekolah dapat dipilih langsung. Pilih lainnya
-                        jika ingin mengetik lokasi sendiri.
+                        Pilih desa untuk menampilkan daftar dusun. Sekolah dapat dipilih langsung. Pilih lainnya jika ingin mengetik lokasi sendiri.
                     </small>
 
                 </div>
 
             </div>
+
 
             {{-- TOMBOL --}}
             <div class="form-actions">
@@ -467,6 +601,7 @@
 
 </div>
 
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
@@ -484,8 +619,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
             item.style.display =
                 item.textContent.toLowerCase().includes(kata)
-                    ? 'flex'
-                    : 'none';
+                ? 'flex'
+                : 'none';
 
         });
 
@@ -518,19 +653,34 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
     // ======================================
-    // DATA LOKASI DAN DUSUN
+    // DATA LOKASI
     // ======================================
 
-    const pilihanLokasi = document.getElementById('lokasi_pilihan');
-    const inputLokasi = document.getElementById('lokasi');
+    const pilihanLokasi =
+        document.getElementById('lokasi_pilihan');
 
-    const dusunContainer = document.getElementById('dusunContainer');
-    const pilihanDusun = document.getElementById('dusun_pilihan');
+    const lokasi =
+        document.getElementById('lokasi');
 
-    const lokasiLainnya = document.getElementById('lokasiLainnya');
-    const lokasiManual = document.getElementById('lokasi_manual');
+    const dusunContainer =
+        document.getElementById('dusunContainer');
 
-    const lokasiInfo = document.getElementById('lokasiInfo');
+    const pilihanDusun =
+        document.getElementById('dusun_pilihan');
+
+    const lokasiLainnya =
+        document.getElementById('lokasiLainnya');
+
+    const lokasiManual =
+        document.getElementById('lokasi_manual');
+
+    const lokasiInfo =
+        document.getElementById('lokasiInfo');
+
+
+    // ======================================
+    // DAFTAR DUSUN SESUAI GAMBAR
+    // ======================================
 
     const daftarDusun = {
 
@@ -583,103 +733,51 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
     // ======================================
-    // NOTIFIKASI LOKASI
+    // PILIH DESA / SEKOLAH
     // ======================================
 
-    function tampilkanInfo(teks) {
+    function pilihLokasi(value) {
 
-        lokasiInfo.textContent = '✓ Lokasi terpilih: ' + teks;
-
-        lokasiInfo.classList.add('tampil');
-
-    }
-
-    function sembunyikanInfo() {
-
-        lokasiInfo.textContent = '';
-
-        lokasiInfo.classList.remove('tampil');
-
-    }
-
-
-    // ======================================
-    // RESET PILIHAN LOKASI
-    // ======================================
-
-    function resetPilihanLokasi() {
+        pilihanLokasi.value = value;
 
         dusunContainer.style.display = 'none';
 
         pilihanDusun.innerHTML =
-            '<option value="">-- Pilih Dusun --</option>';
+            '<option value="">Pilih dusun</option>';
 
         lokasiLainnya.style.display = 'none';
 
         lokasiManual.value = '';
 
-        inputLokasi.value = '';
+        lokasi.value = '';
 
-        sembunyikanInfo();
+        lokasiInfo.style.display = 'none';
 
-    }
+        // Jika memilih desa
 
+        if (daftarDusun[value]) {
 
-    // ======================================
-    // ISI DROPDOWN DUSUN
-    // ======================================
+            dusunContainer.style.display = 'block';
 
-    function isiDaftarDusun(desa, dusunTerpilih = '') {
+            daftarDusun[value].forEach(function (dusun) {
 
-        pilihanDusun.innerHTML =
-            '<option value="">-- Pilih Dusun --</option>';
+                const option = document.createElement('option');
 
-        if (!daftarDusun[desa]) return;
+                option.value = dusun;
 
-        daftarDusun[desa].forEach(function (dusun) {
+                option.textContent = 'Dusun ' + dusun;
 
-            const option = document.createElement('option');
+                pilihanDusun.appendChild(option);
 
-            option.value = dusun;
-            option.textContent = 'Dusun ' + dusun;
-
-            pilihanDusun.appendChild(option);
-
-        });
-
-        pilihanDusun.value = dusunTerpilih;
-
-        dusunContainer.style.display = 'block';
-
-    }
-
-
-    // ======================================
-    // PILIH DESA / SEKOLAH / LAINNYA
-    // ======================================
-
-    pilihanLokasi.addEventListener('change', function () {
-
-        const value = this.value;
-
-        resetPilihanLokasi();
-
-        if (!value) return;
-
-
-        // JIKA MEMILIH DESA
-        if (value.startsWith('desa:')) {
-
-            const desa = value.replace('desa:', '');
-
-            isiDaftarDusun(desa);
+            });
 
             return;
 
         }
 
 
-        // JIKA MEMILIH LAINNYA
+        // Jika memilih lokasi lainnya
+
         if (value === '__lainnya__') {
 
             lokasiLainnya.style.display = 'block';
@@ -691,12 +789,14 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
 
-        // JIKA MEMILIH SEKOLAH
-        inputLokasi.value = value;
+        // Jika memilih sekolah
+
+        if (!value) return;
+        lokasi.value = value;
 
         tampilkanInfo(value);
 
-    });
+    }
 
 
     // ======================================
@@ -705,45 +805,43 @@ document.addEventListener('DOMContentLoaded', function () {
 
     pilihanDusun.addEventListener('change', function () {
 
-        const desa = pilihanLokasi.value.replace('desa:', '');
+        const desa = pilihanLokasi.value;
 
         const dusun = this.value;
 
-        if (!dusun) {
+        if (!desa || !dusun) {
 
-            inputLokasi.value = '';
+            lokasi.value = '';
 
-            sembunyikanInfo();
+            lokasiInfo.style.display = 'none';
 
             return;
 
         }
 
-        inputLokasi.value =
-            'Dusun ' + dusun + ', Desa ' + desa;
+        lokasi.value =
+            'Dusun ' + dusun + ' Desa ' + desa;
 
-        tampilkanInfo(inputLokasi.value);
+        tampilkanInfo(lokasi.value);
 
     });
 
 
     // ======================================
-    // INPUT LOKASI MANUAL
+    // LOKASI LAINNYA
     // ======================================
 
     lokasiManual.addEventListener('input', function () {
 
-        const nilai = this.value.trim();
+        lokasi.value = this.value.trim();
 
-        inputLokasi.value = nilai;
+        if (lokasi.value) {
 
-        if (nilai) {
-
-            tampilkanInfo(nilai);
+            tampilkanInfo(lokasi.value);
 
         } else {
 
-            sembunyikanInfo();
+            lokasiInfo.style.display = 'none';
 
         }
 
@@ -751,127 +849,40 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
     // ======================================
-    // MEMULIHKAN LOKASI LAMA
-    // JIKA VALIDASI FORM GAGAL
+    // INFORMASI LOKASI TERPILIH
     // ======================================
 
-    function pulihkanLokasi() {
+    function tampilkanInfo(teks) {
 
-        const lokasiLama = inputLokasi.value.trim();
+        lokasiInfo.textContent =
+            '✓ Lokasi terpilih: ' + teks;
 
-        if (!lokasiLama) return;
-
-        let ditemukan = false;
-
-
-        // PERIKSA FORMAT DUSUN
-        const cocokDusun = lokasiLama.match(
-            /^Dusun (.+), Desa (.+)$/
-        );
-
-        if (cocokDusun) {
-
-            const namaDusun = cocokDusun[1];
-            const namaDesa = cocokDusun[2];
-
-            if (
-                daftarDusun[namaDesa] &&
-                daftarDusun[namaDesa].includes(namaDusun)
-            ) {
-
-                pilihanLokasi.value = 'desa:' + namaDesa;
-
-                isiDaftarDusun(namaDesa, namaDusun);
-
-                ditemukan = true;
-
-            }
-
-        }
-
-
-        // PERIKSA FORMAT LOKASI LAMA TANPA KOMA
-        if (!ditemukan) {
-
-            const cocokLama = lokasiLama.match(
-                /^Dusun (.+) Desa (.+)$/
-            );
-
-            if (cocokLama) {
-
-                const namaDusun = cocokLama[1];
-                const namaDesa = cocokLama[2];
-
-                if (
-                    daftarDusun[namaDesa] &&
-                    daftarDusun[namaDesa].includes(namaDusun)
-                ) {
-
-                    pilihanLokasi.value = 'desa:' + namaDesa;
-
-                    isiDaftarDusun(namaDesa, namaDusun);
-
-                    inputLokasi.value =
-                        'Dusun ' + namaDusun + ', Desa ' + namaDesa;
-
-                    ditemukan = true;
-
-                }
-
-            }
-
-        }
-
-
-        // PERIKSA LOKASI SEKOLAH
-        if (!ditemukan) {
-
-            const opsi = Array.from(pilihanLokasi.options).find(
-                option => option.value === lokasiLama
-            );
-
-            if (opsi) {
-
-                pilihanLokasi.value = lokasiLama;
-
-                ditemukan = true;
-
-            }
-
-        }
-
-
-        // JIKA BUKAN DESA/DUSUN/SEKOLAH,
-        // MAKA DIANGGAP LOKASI MANUAL
-        if (!ditemukan) {
-
-            pilihanLokasi.value = '__lainnya__';
-
-            lokasiLainnya.style.display = 'block';
-
-            lokasiManual.value = lokasiLama;
-
-        }
-
-
-        tampilkanInfo(inputLokasi.value);
+        lokasiInfo.style.display = 'block';
 
     }
 
-    pulihkanLokasi();
+
+    // ======================================
+    // EVENT PILIH LOKASI
+    // ======================================
+
+    pilihanLokasi.addEventListener('change', function () {
+        pilihLokasi(this.value);
+    });
 
 
     // ======================================
-    // VALIDASI FORM SEBELUM SIMPAN
+    // VALIDASI FORM
     // ======================================
 
     const form = document.getElementById('formJadwal');
 
     form.addEventListener('submit', function (event) {
 
-        const pegawaiDipilih = document.querySelectorAll(
-            'input[name="pegawai_ids[]"]:checked'
-        );
+        const pegawaiDipilih =
+            document.querySelectorAll(
+                'input[name="pegawai_ids[]"]:checked'
+            );
 
         if (pegawaiDipilih.length === 0) {
 
@@ -885,8 +896,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         }
 
-
-        if (!inputLokasi.value.trim()) {
+        if (!lokasi.value.trim()) {
 
             event.preventDefault();
 
@@ -902,7 +912,421 @@ document.addEventListener('DOMContentLoaded', function () {
 
     });
 
+
+    // ======================================
+    // MEMULIHKAN LOKASI JIKA VALIDASI GAGAL
+    // ======================================
+
+    const lokasiLama = lokasi.value.trim();
+
+    if (lokasiLama) {
+
+        let ditemukan = false;
+
+        Array.from(pilihanLokasi.options).forEach(function (option) {
+
+            if (option.value === lokasiLama) {
+
+                pilihanLokasi.value = option.value;
+
+                ditemukan = true;
+
+            }
+
+        });
+
+        // Memulihkan lokasi desa dan dusun
+
+        if (!ditemukan) {
+
+            Object.keys(daftarDusun).forEach(function (desa) {
+
+                daftarDusun[desa].forEach(function (dusun) {
+
+                    const format =
+                        'Dusun ' + dusun + ' Desa ' + desa;
+
+                    if (format === lokasiLama) {
+
+                        pilihanLokasi.value = desa;
+
+                        dusunContainer.style.display = 'block';
+
+                        daftarDusun[desa].forEach(function (namaDusun) {
+
+                            const option =
+                                document.createElement('option');
+
+                            option.value = namaDusun;
+
+                            option.textContent =
+                                'Dusun ' + namaDusun;
+
+                            pilihanDusun.appendChild(option);
+
+                        });
+
+                        pilihanDusun.value = dusun;
+
+                        ditemukan = true;
+
+                    }
+
+                });
+
+            });
+
+        }
+
+        if (!ditemukan) {
+
+            pilihanLokasi.value = '__lainnya__';
+
+            lokasiLainnya.style.display = 'block';
+
+            lokasiManual.value = lokasiLama;
+
+        }
+
+        tampilkanInfo(lokasiLama);
+
+    }
+
 });
+</script>
+
+<script>
+(function () {
+    'use strict';
+
+    function initDropdownKegiatan() {
+        const field = document.querySelector('textarea[name="nama_kegiatan"]');
+        if (!field || field.dataset.dropdownKegiatan === 'aktif') return;
+        field.dataset.dropdownKegiatan = 'aktif';
+
+        // Daftar sesuai tabel kegiatan dari Puskesmas, urutan dan penulisan asli.
+        const activities = [
+    "Fasilitasi pelaksanaan First Aider Pertolongan Pertama pada Luka Psikologis (P3LP) di sekolah",
+    "Pelacakan dan pengawasan minum obat untuk ODGJ berat",
+    "Pelacakan, pelaporan dan pelaksanaan otopsi verbal kematian ibu dan bayi/balita",
+    "Pelaksanaan Kelas Ibu Hamil",
+    "Pelaksanaan Kelas Ibu Balita",
+    "Skrining Kesehatan ( CKG Sekolah )",
+    "Pembinaan Kesehatan Di sekolah",
+    "Pembinaan kesehatan di komunitas Remaja",
+    "Pelaksanaan skrining dan intervensi hasil skrining masalah Kesehatan jiwa di UKBM/Lembaga",
+    "Kunjungan Lapangan Pematauan Masalah Gizi Ibu",
+    "Kunjungan Lapangan Pematauan Tumbuh Kembang dan Masalah Gizi Anak",
+    "Pendampingan rujukan balita stunting/gizi buruk",
+    "Kunjungan Rumah Penyandang Disabilitas atau Korban Kekerasan",
+    "Pendampingan bagi penyandang disabilitas atau korban kekerasan dengan pemberian edukasi kesehatan, rehabilitasi medis dasar, serta rujukan psikologis",
+    "Pemantauan Lansia Risti dan Pelayanan Homecare bagi Lansia pemerlu PJP",
+    "Pelayanan kesehatan reproduksi bagi calon pengantin (catin) dalam kegiatan bimbingan perkawinan",
+    "Pembekalan tim pendamping dalam pembinaan pasangan baru menikah/PUS yang berencana hamil",
+    "Pembinaan pasangan baru menikah / PUS yang berencana hamil",
+    "Optimalisasi Layanan Pemeriksaan Kesehatan Gratis Lansia di Masyarakat",
+    "Kunjungan ke dapur SPPG dalam rangka pengawasan standar gizi dan makanan pada program Makan Bergizi Gratis (MBG)",
+    "Pelaksanaan Imunisasi Rutin Lengkap",
+    "Pelaksanaan Imunisasi KEJAR",
+    "Sosialisasi Imunisasi di Desa",
+    "Supervisi Suportif ke Posyandu/PUSTU",
+    "Pelaksanaan Bias MR dan HPV",
+    "Pelaksanaan sweeping Bias MR dan HPV",
+    "Pelaksanaan Bias DT-TD",
+    "Pelaksanaan sweeping Bias DT-TD",
+    "Penemuan kasus PD3I",
+    "Skreening Imunisasi WUS (Wanita Usia Subur)",
+    "Pelacakan Kasus KIPI",
+    "Pelaksanaan Survei cepat komunitas (SCK)",
+    "Deteksi dini dan cek kesehatan gratis pemantauan penyakit tidak menular",
+    "Pemantauan pada penderita  Diabetes Melitus yang mangkir berobat",
+    "Kunjungan Paliatif care Untuk Penderita Kanker",
+    "Follow Up klien UBM yang berhenti merokok",
+    "Konsultasi dan Penanganan darah tinggi (KOPHI DARAT) sebagai tindak lanjut penemuan Hipertensi dengan CKG",
+    "Inspeksi Kesling pada Tempat dan Fasilitas Umum (TFU)",
+    "Inspeksi Kesling pada Tempat Pengelolaan Pangan (TPP)",
+    "Inspeksi Kesling pada Sanitasi Air Minum (SAM)",
+    "Desa Sehat Iklim",
+    "Kegiatan kunjungan rumah untuk penemuan kasus kontak erat/ serumah",
+    "Penjaringan suspek TBC",
+    "Kunjungan langsung pada pasien TBC dan kasus ILTB yang menerima OAT atau TPT",
+    "Care seeking pneumonia",
+    "Pemberian Obat Pencegahan Massal (POPM) Kecacingan",
+    "Kunjungan rumah penderita diare untuk memantau kepatuhan minum oralit dan zinc",
+    "Kunjungan rumah bagi ODHIV untuk memantau kepatuhan minum obat",
+    "Penemuan Kasus Aktif Kusta melalui kegiatan ICV/RVS/Pusling/Pemeriksaan Anak Sekolah",
+    "Pemberian Kemoprofilaksis",
+    "Pemantauan Sarang Nyamuk (PSN) 3 M Plus dengan Pemantauan jentik berkala",
+    "Surveilans migrasi malaria",
+    "Survei darah massal malaria",
+    "Surveilans Kualitas Air Minum Rumah Tangga (KAMRT)",
+    "Surveilans Kualitas Udara Dalam Ruang (SKUDR)",
+    "Verifikasi Sinyal/ Rumor KLB/ Wabah/ PIE/ Kejadian Tidak Lazim (Belum Teridentifikasi Jenis Penyakitnya/ Penyakit Misterius), PD3I",
+    "Penyelidikan Epidemiologi atau investigasi kasus termasuk pelacakan kontak penyakit berpokensi kaliB/ wabah/ PIE/ kejadian tidak lazim (belum teridentifikasi jenis penyakitnya/ penyakit misterius), PD3I",
+    "Pemeriksaan Faktor Risiko Lingkungan Pada Lokasi KLB",
+    "Makanan Tambahan Ibu hamil Kekurangan Energi",
+    "Makanan Tambahan Balita Gizi Kurang",
+    "Makanan Tambahan Balita BB Kurang",
+    "Makanan Tambahan Balita Tidak Naik",
+    "Pendampingan dan Evaluasi Peningkatan Kualitas Penyelenggaraan PMT Lokal Pemulihan",
+    "Pendampingan pelaksanaan ILP di Pustu, PKD dan Posyandu",
+    "Kunjungan Rumah Kader Posyandu",
+    "Tindak lanjut kunjungan rumah di Unit Pelayanan Kesehatan Desa/Kelurahan (UPKD/K)",
+    "Partisipasi dalam Musrenbangdes petugas UPKD/K",
+    "Intervensi Pemberdayaan Masyarakat Berdasarkan siklus hidup di pustu dan unit pelayanan kesehatan Desa",
+    "Lokakarya Mini Lintas Klaster",
+    "Lokakarya Mini Lintas Sektor",
+    "Pendampingan Petugas Puskesmas Dalam pembinaan Pos Upaya Kesehatan Kerja Pos UKK dan Upaya Kesehatan Pada Tatanan Tempat Kerja",
+    "Pemberian Insentif UKM bagi Pegawai Puskesmas"
+];
+        const OTHER = '__lainnya__';
+        const choices = activities.map(name => ({ value: name, label: name }));
+        choices.push({ value: OTHER, label: 'Lainnya' });
+
+        const style = document.createElement('style');
+        style.textContent = `
+            .nk-combo { position:relative; min-width:0; }
+            .nk-combo [hidden], .nk-manual[hidden] { display:none !important; }
+            .nk-combo .nk-search { display:block; width:100%; padding-right:46px; }
+            .nk-combo .nk-arrow { position:absolute; right:5px; top:4px; width:34px; height:34px; border:0; border-radius:5px; background:transparent; color:#123b64; cursor:pointer; font-size:18px; line-height:1; display:grid; place-items:center; }
+            .nk-combo .nk-arrow:hover { background:#eaf2fa; }
+            .nk-combo .nk-arrow:focus-visible { outline:2px solid #2563eb; outline-offset:1px; }
+            .nk-combo .nk-menu { position:absolute; z-index:1200; top:calc(100% + 5px); left:0; right:0; max-height:290px; overflow-y:auto; overscroll-behavior:contain; padding:4px 0; background:#fff; border:1px solid #d5dce5; border-radius:8px; box-shadow:0 8px 20px rgba(0,0,0,.12); }
+            .nk-combo .nk-option { display:block; width:100%; text-align:left; white-space:normal; overflow-wrap:anywhere; line-height:1.45; background:#fff; color:#334155; border:0; border-bottom:1px solid #eef2f5; padding:10px 13px; font:inherit; font-size:14px; cursor:pointer; }
+            .nk-combo .nk-option[aria-selected="true"] { background:#e8f1fb; color:#123b64; font-weight:600; }
+            .nk-combo .nk-option:hover, .nk-combo .nk-option.nk-active, .nk-combo .nk-option:focus-visible { background:#1e5b91; color:#fff; outline:none; }
+            .nk-combo .nk-option.nk-other { border-top:1px solid #d5dce5; border-bottom:0; font-weight:600; }
+            .nk-combo .nk-empty { padding:10px 13px; font-size:13px; color:#64748b; }
+            .nk-manual { margin-top:12px; }
+            .nk-manual textarea { min-height:75px; resize:vertical; }
+            .nk-picked { font-size:12px; line-height:1.5; color:#475569; margin-top:6px; overflow-wrap:anywhere; }
+            .nk-picked[hidden] { display:none !important; }
+        `;
+        document.head.appendChild(style);
+
+        const element = (tag, className, text) => {
+            const node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text !== undefined) node.textContent = text;
+            return node;
+        };
+        const parent = field.parentElement;
+        const oldLabel = parent.querySelector('label');
+        const originalValue = field.value;
+
+        const combo = element('div', 'nk-combo');
+        const search = element('input', 'form-control nk-search');
+        search.type = 'text';
+        search.id = 'namaKegiatanCari';
+        search.placeholder = 'Cari atau pilih nama kegiatan...';
+        search.autocomplete = 'off';
+        search.required = true;
+        search.setAttribute('role', 'combobox');
+        search.setAttribute('aria-autocomplete', 'list');
+        search.setAttribute('aria-haspopup', 'listbox');
+        search.setAttribute('aria-expanded', 'false');
+        search.setAttribute('aria-controls', 'namaKegiatanDaftar');
+
+        const arrow = element('button', 'nk-arrow', '⌄');
+        arrow.type = 'button';
+        arrow.setAttribute('aria-label', 'Buka daftar kegiatan');
+        arrow.setAttribute('aria-controls', 'namaKegiatanDaftar');
+        arrow.setAttribute('aria-expanded', 'false');
+
+        const menu = element('div', 'nk-menu');
+        menu.id = 'namaKegiatanDaftar';
+        menu.setAttribute('role', 'listbox');
+        menu.setAttribute('aria-label', 'Daftar kegiatan');
+        menu.hidden = true;
+        combo.append(search, arrow, menu);
+
+        const picked = element('div', 'nk-picked');
+        picked.hidden = true;
+        const manual = element('div', 'nk-manual');
+        manual.hidden = true;
+        const manualLabel = element('label', '', 'Isi Nama Kegiatan Lainnya *');
+        field.id = field.id || 'namaKegiatanManual';
+        manualLabel.htmlFor = field.id;
+        field.maxLength = 255;
+        field.placeholder = 'Masukkan nama kegiatan lainnya...';
+
+        field.before(combo);
+        field.before(picked);
+        field.before(manual);
+        manual.append(manualLabel, field);
+        if (oldLabel) oldLabel.htmlFor = search.id;
+
+        let selected = '';
+        let manualDraft = '';
+        let activeIndex = -1;
+        let options = [];
+        const normalized = value => value.toLocaleLowerCase('id-ID').trim().replace(/\s+/g, ' ');
+
+        function validateSelection() {
+            search.setCustomValidity(selected ? '' : 'Pilih nama kegiatan dari daftar, atau pilih Lainnya.');
+            if (selected === OTHER) {
+                field.required = true;
+                field.setCustomValidity(field.value.trim() ? '' : 'Isi nama kegiatan lainnya.');
+            } else {
+                field.required = false;
+                field.setCustomValidity('');
+            }
+        }
+
+        function closeMenu() {
+            menu.hidden = true;
+            search.setAttribute('aria-expanded', 'false');
+            arrow.setAttribute('aria-expanded', 'false');
+            arrow.setAttribute('aria-label', 'Buka daftar kegiatan');
+            search.removeAttribute('aria-activedescendant');
+            activeIndex = -1;
+        }
+
+        function setActive(index, scroll = true) {
+            activeIndex = index;
+            options.forEach((option, i) => option.classList.toggle('nk-active', i === index));
+            if (index >= 0 && options[index]) {
+                search.setAttribute('aria-activedescendant', options[index].id);
+                if (scroll) options[index].scrollIntoView({ block: 'nearest' });
+            } else {
+                search.removeAttribute('aria-activedescendant');
+            }
+        }
+
+        function renderMenu(query = '') {
+            const term = normalized(query);
+            const visible = choices.filter(choice => choice.value === OTHER || normalized(choice.label).includes(term));
+            menu.replaceChildren();
+            options = [];
+            if (visible.length === 1 && term && !normalized('Lainnya').includes(term)) {
+                menu.append(element('div', 'nk-empty', 'Kegiatan tidak ditemukan. Pilih Lainnya untuk mengisi sendiri.'));
+            }
+            visible.forEach((choice, index) => {
+                const option = element('button', 'nk-option' + (choice.value === OTHER ? ' nk-other' : ''), choice.label);
+                option.type = 'button';
+                option.tabIndex = -1;
+                option.id = 'namaKegiatanOpsi' + index;
+                option.setAttribute('role', 'option');
+                option.setAttribute('aria-selected', String(selected === choice.value));
+                option.addEventListener('mousedown', event => event.preventDefault());
+                option.addEventListener('click', () => choose(choice));
+                menu.append(option);
+                options.push(option);
+            });
+            setActive(-1, false);
+            menu.scrollTop = 0;
+        }
+
+        function openMenu() {
+            renderMenu(selected ? '' : search.value);
+            menu.hidden = false;
+            search.setAttribute('aria-expanded', 'true');
+            arrow.setAttribute('aria-expanded', 'true');
+            arrow.setAttribute('aria-label', 'Tutup daftar kegiatan');
+        }
+
+        function choose(choice, focus = true) {
+            if (selected === OTHER) manualDraft = field.value;
+            selected = choice.value;
+            search.value = choice.label;
+            search.title = choice.label;
+
+            if (selected === OTHER) {
+                manual.hidden = false;
+                field.value = manualDraft;
+                picked.hidden = true;
+            } else {
+                manual.hidden = true;
+                field.value = choice.value; // Tetap dikirim sebagai nama_kegiatan.
+                picked.textContent = choice.label;
+                picked.hidden = choice.label.length <= 70;
+            }
+
+            validateSelection();
+            if (focus) {
+                if (selected === OTHER) field.focus();
+                else search.focus();
+            }
+            closeMenu();
+        }
+
+        function resetChoice() {
+            if (selected === OTHER) manualDraft = field.value;
+            selected = '';
+            field.value = '';
+            manual.hidden = true;
+            picked.hidden = true;
+            search.title = '';
+            validateSelection();
+        }
+
+        search.addEventListener('focus', openMenu);
+        search.addEventListener('click', () => {
+            if (menu.hidden) openMenu();
+        });
+        search.addEventListener('input', () => {
+            resetChoice();
+            openMenu();
+        });
+        arrow.addEventListener('click', () => {
+            if (menu.hidden) {
+                search.focus();
+                if (menu.hidden) openMenu();
+            } else closeMenu();
+        });
+        search.addEventListener('keydown', event => {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                if (menu.hidden) openMenu();
+                if (!options.length) return;
+                if (activeIndex < 0) {
+                    setActive(event.key === 'ArrowDown' ? 0 : options.length - 1);
+                } else {
+                    const step = event.key === 'ArrowDown' ? 1 : -1;
+                    setActive((activeIndex + step + options.length) % options.length);
+                }
+            } else if (event.key === 'Enter' && !menu.hidden) {
+                event.preventDefault();
+                if (activeIndex >= 0) options[activeIndex].click();
+            } else if (event.key === 'Escape' && !menu.hidden) {
+                event.preventDefault();
+                closeMenu();
+            } else if (event.key === 'Tab') {
+                closeMenu();
+            }
+        });
+        search.addEventListener('invalid', () => {
+            if (!selected) openMenu();
+        });
+        document.addEventListener('pointerdown', event => {
+            if (!combo.contains(event.target)) closeMenu();
+        });
+        field.addEventListener('input', () => {
+            if (selected === OTHER) {
+                manualDraft = field.value;
+                validateSelection();
+            }
+        });
+
+        // Pulihkan data jika server mengembalikan form dengan kesalahan validasi.
+        if (originalValue.trim()) {
+            const existing = choices.find(choice => choice.value !== OTHER && choice.value === originalValue);
+            if (existing) choose(existing, false);
+            else {
+                manualDraft = originalValue;
+                choose(choices[choices.length - 1], false);
+            }
+        } else {
+            resetChoice();
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initDropdownKegiatan);
+    } else {
+        initDropdownKegiatan();
+    }
+})();
 </script>
 
 @endsection

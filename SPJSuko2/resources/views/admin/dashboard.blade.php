@@ -35,7 +35,7 @@
 
     .dashboard-cards {
         display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 12px;
         width: 100%;
     }
@@ -351,27 +351,6 @@
     </div>
 
 
-    {{-- HASIL PYD --}}
-
-    <div class="stat-card teal">
-
-        <div class="stat-icon">
-            📋
-        </div>
-
-        <div class="stat-content">
-
-            <div class="stat-number">
-                {{ $jumlahPyd }}
-            </div>
-
-            <div class="stat-label">
-                Hasil PYD
-            </div>
-
-        </div>
-
-    </div>
 
 </div>
 

@@ -11,6 +11,7 @@ use App\Http\Controllers\JadwalDinasController;
 use App\Http\Controllers\DokumenDigitalController;
 use App\Http\Controllers\SuratTugasController;
 use App\Http\Controllers\PaketSuratController;
+use App\Http\Controllers\PortalPegawaiController;
 
 use App\Models\Pegawai;
 use App\Models\User;
@@ -22,7 +23,7 @@ use App\Models\Kegiatan;
 // =====================================================
 
 Route::get('/', function () {
-    return redirect()->route('login');
+    return redirect()->route('pegawai.dashboard');
 });
 
 
@@ -44,33 +45,21 @@ Route::post('/login', function (Request $request) {
 
     $user = User::where('email', $request->username)->first();
 
-    if (!$user || !Hash::check($request->password, $user->password)) {
+    // Hanya administrator yang mempunyai akses login.
+    // Pegawai membaca jadwal melalui portal umum, tanpa sesi akun.
+    if (!$user || $user->role !== 'admin' || !Hash::check($request->password, $user->password)) {
         return back()
             ->withErrors([
-                'username' => 'Username atau password salah.',
+                'username' => 'Username atau password admin salah.',
             ])
             ->onlyInput('username');
     }
 
-    if ($user->role === 'admin') {
-        $guard = 'admin';
-        $destination = 'admin.dashboard';
-
-    } elseif ($user->role === 'pegawai') {
-        $guard = 'pegawai';
-        $destination = 'pegawai.dashboard';
-
-    } else {
-        return back()->withErrors([
-            'username' => 'Role akun tidak dikenali.',
-        ]);
-    }
-
-    Auth::guard($guard)->login($user);
+    Auth::guard('admin')->login($user);
 
     $request->session()->regenerate();
 
-    return redirect()->route($destination);
+    return redirect()->route('admin.dashboard');
 
 })->name('login.process');
 
@@ -348,164 +337,90 @@ Route::middleware(['auth:admin'])->group(function () {
 
 
     // =================================================
-    // MANAJEMEN AKUN
+    // PENGATURAN AKUN ADMIN (akun sendiri)
     // =================================================
 
+    // Nama route dan alamat lama dipertahankan agar sidebar tetap berfungsi.
     Route::get('/admin/manajemen-akun', function () {
+        $admin = Auth::guard('admin')->user();
+        abort_unless($admin && $admin->role === 'admin', 403);
 
-        $pegawaiSudahMemilikiAkun = User::whereNotNull('pegawai_id')
-            ->pluck('pegawai_id')
-            ->toArray();
-
-        $pegawaiBelumMemilikiAkun = Pegawai::whereNotIn(
-            'id',
-            $pegawaiSudahMemilikiAkun
-        )->orderBy('nama')->get();
-
-        $akun = User::with('pegawai')->orderBy('name')->get();
-
-        return view('admin.manajemen-akun', compact(
-            'pegawaiBelumMemilikiAkun',
-            'akun'
-        ));
-
+        return view('admin.manajemen-akun', compact('admin'));
     })->name('admin.manajemen-akun');
 
 
-    // TAMBAH AKUN PEGAWAI
-    Route::post('/admin/manajemen-akun', function (Request $request) {
-
-        $request->validate([
-            'pegawai_id' => 'required|exists:pegawai,id|unique:users,pegawai_id',
-            'username' => 'required|string|max:255|unique:users,email',
-            'password' => 'required|string|min:8',
-        ], [
-            'pegawai_id.required' => 'Silakan pilih pegawai.',
-            'pegawai_id.unique' => 'Pegawai tersebut sudah memiliki akun.',
-            'username.required' => 'Username wajib diisi.',
-            'username.unique' => 'Username sudah digunakan.',
-            'password.min' => 'Password minimal 8 karakter.',
-        ]);
-
-        $pegawai = Pegawai::findOrFail($request->pegawai_id);
-
-        User::create([
-            'name' => $pegawai->nama,
-            'email' => $request->username,
-            'password' => $request->password,
-            'username_changed_at' => now(),
-            'password_changed_at' => now(),
-            'role' => 'pegawai',
-            'pegawai_id' => $pegawai->id,
-        ]);
-
-        return redirect()
-            ->route('admin.manajemen-akun')
-            ->with('success', 'Akun pegawai berhasil dibuat.');
-
-    })->name('admin.manajemen-akun.store');
-
-
-    // EDIT / UPDATE AKUN
-    Route::put('/admin/manajemen-akun/{user}', function (
-        Request $request,
-        User $user
-    ) {
-
+    // UBAH PROFIL ADMIN
+    Route::put('/admin/manajemen-akun/profil', function (Request $request) {
         $admin = Auth::guard('admin')->user();
+        abort_unless($admin && $admin->role === 'admin', 403);
 
-        abort_unless(
-            $user->role === 'pegawai' ||
-            ($user->role === 'admin' && $user->id === $admin->id),
-            403
-        );
-
-        $request->validate([
-            'username' => 'required|string|max:255|unique:users,email,' . $user->id,
-            'password' => 'nullable|string|min:8',
+        $data = $request->validateWithBag('profil', [
+            'name' => ['required', 'string', 'max:255'],
+            'username' => [
+                'bail', 'required', 'string', 'min:3', 'max:255',
+                \Illuminate\Validation\Rule::unique('users', 'email')->ignore($admin->getKey()),
+            ],
+            'current_password' => ['bail', 'required', 'string', 'current_password:admin'],
         ], [
+            'name.required' => 'Nama administrator wajib diisi.',
+            'name.max' => 'Nama maksimal 255 karakter.',
             'username.required' => 'Username wajib diisi.',
-            'username.unique' => 'Username sudah digunakan.',
-            'password.min' => 'Password minimal 8 karakter.',
+            'username.min' => 'Username minimal 3 karakter.',
+            'username.max' => 'Username maksimal 255 karakter.',
+            'username.unique' => 'Username sudah digunakan akun lain.',
+            'current_password.required' => 'Masukkan password saat ini untuk konfirmasi.',
+            'current_password.current_password' => 'Password saat ini tidak sesuai.',
         ]);
 
-        if ($user->email !== $request->username) {
-            $user->email = $request->username;
-            $user->username_changed_at = now();
+        $admin->name = $data['name'];
+
+        if ($admin->email !== $data['username']) {
+            $admin->email = $data['username'];
+            $admin->username_changed_at = now();
         }
 
-        if ($request->filled('password')) {
-            $user->password = $request->password;
-            $user->password_changed_at = now();
-        }
+        $admin->save();
+        $request->session()->regenerate();
 
-        $user->save();
-
-        return redirect()
-            ->route('admin.manajemen-akun')
-            ->with(
-                'success',
-                $user->role === 'admin'
-                    ? 'Akun Admin Anda berhasil diperbarui.'
-                    : 'Akun pegawai berhasil diperbarui.'
-            );
-
-    })->name('admin.manajemen-akun.update');
+        return redirect()->route('admin.manajemen-akun')
+            ->with('success', 'Profil administrator berhasil diperbarui.');
+    })->name('admin.manajemen-akun.profil');
 
 
-    // HAPUS AKUN
-    Route::delete('/admin/manajemen-akun/{user}', function (
-        Request $request,
-        User $user
-    ) {
-
+    // GANTI PASSWORD ADMIN
+    Route::put('/admin/manajemen-akun/password', function (Request $request) {
         $admin = Auth::guard('admin')->user();
+        abort_unless($admin && $admin->role === 'admin', 403);
 
-        $hapusAkunSendiri = (
-            $user->role === 'admin' &&
-            $user->id === $admin->id
-        );
+        $data = $request->validateWithBag('password', [
+            'current_password' => ['bail', 'required', 'string', 'current_password:admin'],
+            'password' => [
+                'bail', 'required', 'string', 'min:8', 'max:72', 'confirmed', 'different:current_password',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    if (strlen($value) > 72 || str_contains($value, "\0")) {
+                        $fail('Password baru terlalu panjang dalam byte atau mengandung karakter yang tidak didukung.');
+                    }
+                },
+            ],
+        ], [
+            'current_password.required' => 'Masukkan password lama.',
+            'current_password.current_password' => 'Password lama tidak sesuai.',
+            'password.required' => 'Password baru wajib diisi.',
+            'password.min' => 'Password baru minimal 8 karakter.',
+            'password.max' => 'Password baru maksimal 72 karakter.',
+            'password.confirmed' => 'Konfirmasi password baru tidak sama.',
+            'password.different' => 'Password baru harus berbeda dari password lama.',
+        ]);
 
-        abort_unless(
-            $user->role === 'pegawai' || $hapusAkunSendiri,
-            403
-        );
+        // Model User menggunakan cast hashed. Password tidak pernah disimpan dalam bentuk asli.
+        $admin->password = $data['password'];
+        $admin->password_changed_at = now();
+        $admin->save();
+        $request->session()->regenerate();
 
-        // Jangan menghapus admin terakhir.
-        if (
-            $hapusAkunSendiri &&
-            User::where('role', 'admin')
-                ->where('id', '!=', $admin->id)
-                ->doesntExist()
-        ) {
-            return redirect()
-                ->route('admin.manajemen-akun')
-                ->withErrors([
-                    'akun' => 'Akun Admin ini tidak dapat dihapus karena merupakan satu-satunya akun Admin. Buat akun Admin pengganti terlebih dahulu.'
-                ]);
-        }
-
-        if ($hapusAkunSendiri) {
-
-            Auth::guard('admin')->logout();
-
-            $user->delete();
-
-            return redirect()
-                ->route('login')
-                ->with(
-                    'success',
-                    'Akun Admin Anda berhasil dihapus. Silakan login menggunakan akun Admin lain.'
-                );
-        }
-
-        $user->delete();
-
-        return redirect()
-            ->route('admin.manajemen-akun')
-            ->with('success', 'Akun pegawai berhasil dihapus.');
-
-    })->name('admin.manajemen-akun.destroy');
+        return redirect()->route('admin.manajemen-akun')
+            ->with('success', 'Password administrator berhasil diperbarui.');
+    })->name('admin.manajemen-akun.password');
 
 
     // =================================================
@@ -529,180 +444,19 @@ Route::middleware(['auth:admin'])->group(function () {
 
 
 // =====================================================
-// ROUTE PEGAWAI
+// PORTAL PEGAWAI TANPA LOGIN (HANYA BACA)
 // =====================================================
-
-Route::middleware(['auth:pegawai'])->group(function () {
-
-
-    // =================================================
-    // DASHBOARD PEGAWAI
-    // =================================================
-
-    Route::get('/pegawai/dashboard', function () {
-
-        $pegawai = Auth::guard('pegawai')->user();
-
-        abort_unless($pegawai && $pegawai->role === 'pegawai', 403);
-
-        $pegawaiId = $pegawai->pegawai_id;
-
-        abort_unless(
-            $pegawaiId,
-            403,
-            'Akun belum terhubung dengan data pegawai.'
-        );
-
-        $jumlahSuratTugas = Kegiatan::whereHas(
-            'pegawai',
-            function ($query) use ($pegawaiId) {
-                $query->where('pegawai.id', $pegawaiId);
-            }
-        )->where('jenis_keperluan', 'surat_tugas')->count();
-
-
-        $jumlahSppd = Kegiatan::whereHas(
-            'pegawai',
-            function ($query) use ($pegawaiId) {
-                $query->where('pegawai.id', $pegawaiId);
-            }
-        )->where('jenis_keperluan', 'perjalanan_dinas')->count();
-
-
-        $jumlahPyd = Kegiatan::whereHas(
-            'pegawai',
-            function ($query) use ($pegawaiId) {
-                $query->where('pegawai.id', $pegawaiId);
-            }
-        )->where('jenis_keperluan', 'hasil_pyd')->count();
-
-
-        return view('pegawai.dashboard', compact(
-            'jumlahSuratTugas',
-            'jumlahSppd',
-            'jumlahPyd'
-        ));
-
-    })->name('pegawai.dashboard');
-
-
-    // =================================================
-    // JADWAL PEGAWAI (HANYA MELIHAT)
-    // =================================================
-
-    Route::get('/pegawai/jadwal-pegawai', [
-        JadwalDinasController::class,
-        'pegawaiIndex'
-    ])->name('pegawai.jadwal-pegawai');
-
-
-    // UNDUH SURAT PEGAWAI
-    Route::get(
-        '/pegawai/jadwal-pegawai/{kegiatan}/unduh-surat',
-        function (Kegiatan $kegiatan) {
-
-            $pegawai = Auth::guard('pegawai')->user();
-
-            abort_unless(
-                $pegawai && $pegawai->role === 'pegawai',
-                403
-            );
-
-            abort_unless(
-                $pegawai->pegawai_id,
-                403,
-                'Akun belum terhubung dengan data pegawai.'
-            );
-
-            abort_unless(
-                $kegiatan->pegawai()
-                    ->where('pegawai.id', $pegawai->pegawai_id)
-                    ->exists(),
-                403
-            );
-
-            return app(JadwalDinasController::class)
-                ->unduhSurat($kegiatan);
-
-        }
-    )->name('pegawai.jadwal-pegawai.unduh-surat');
-
-
-    // =================================================
-    // GANTI USERNAME PEGAWAI
-    // =================================================
-
-    Route::put('/pegawai/ganti-username', function (Request $request) {
-
-        $user = Auth::guard('pegawai')->user();
-
-        $data = $request->validate([
-            'username' => 'required|string|min:3|max:255|unique:users,email,' . $user->id,
-            'password_lama' => 'required|string',
-        ], [
-            'username.required' => 'Username baru wajib diisi.',
-            'username.min' => 'Username minimal 3 karakter.',
-            'username.unique' => 'Username sudah digunakan akun lain.',
-            'password_lama.required' => 'Masukkan password saat ini untuk konfirmasi.',
-        ]);
-
-        if (!Hash::check($data['password_lama'], $user->password)) {
-            return back()
-                ->withErrors([
-                    'password_lama' => 'Password saat ini tidak sesuai.'
-                ])
-                ->withInput();
-        }
-
-        $user->email = $data['username'];
-        $user->username_changed_at = now();
-        $user->save();
-
-        return redirect()
-            ->route('pegawai.ganti-password')
-            ->with('success', 'Username berhasil diperbarui.');
-
-    })->name('pegawai.ganti-username.update');
-
-
-    // =================================================
-    // GANTI PASSWORD PEGAWAI
-    // =================================================
-
-    Route::get('/pegawai/ganti-password', function () {
-        return view('pegawai.ganti-password');
-    })->name('pegawai.ganti-password');
-
-
-    Route::put('/pegawai/ganti-password', function (Request $request) {
-
-        $user = Auth::guard('pegawai')->user();
-
-        $data = $request->validate([
-            'password_lama' => 'required|string',
-            'password' => 'required|string|min:8|confirmed',
-        ], [
-            'password.min' => 'Password baru minimal 8 karakter.',
-            'password.confirmed' => 'Konfirmasi password baru tidak sama.',
-        ]);
-
-        if (!Hash::check($data['password_lama'], $user->password)) {
-            return back()->withErrors([
-                'password_lama' => 'Password lama tidak sesuai.'
-            ]);
-        }
-
-        $user->password = $data['password'];
-        $user->password_changed_at = now();
-        $user->save();
-
-        return redirect()
-            ->route('pegawai.ganti-password')
-            ->with('success', 'Password berhasil diperbarui.');
-
-    })->name('pegawai.ganti-password.update');
-
+// Route ini berdiri sendiri, di luar grup auth:admin.
+// Tidak menyediakan aksi tambah, edit, hapus, unduh surat, atau pengaturan akun.
+Route::get('/pegawai', function () {
+    return redirect()->route('pegawai.dashboard');
 });
+
+Route::get('/pegawai/dashboard', [PortalPegawaiController::class, 'dashboard'])
+    ->name('pegawai.dashboard');
+
+Route::get('/pegawai/jadwal-pegawai', [PortalPegawaiController::class, 'jadwal'])
+    ->name('pegawai.jadwal-pegawai');
 
 
 // =====================================================
@@ -718,18 +472,3 @@ Route::post('/admin/logout', function () {
         ->with('success', 'Admin berhasil logout.');
 
 })->middleware('auth:admin')->name('admin.logout');
-
-
-// =====================================================
-// LOGOUT PEGAWAI
-// =====================================================
-
-Route::post('/pegawai/logout', function () {
-
-    Auth::guard('pegawai')->logout();
-
-    return redirect()
-        ->route('login')
-        ->with('success', 'Pegawai berhasil logout.');
-
-})->middleware('auth:pegawai')->name('pegawai.logout');

@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
-@section('title', 'Riwayat Kegiatan Pegawai')
-@section('page-title', 'Riwayat Kegiatan Pegawai')
+@section('title', 'Riwayat Kegiatan')
+@section('page-title', 'Riwayat Kegiatan')
 
 @section('content')
 <style>
@@ -159,7 +159,7 @@
                 <h3>{{ $pegawai->nama }}</h3>
             </div>
             <a class="riwayat-kembali" href="{{ route('admin.data-pegawai') }}">
-                <span aria-hidden="true">&larr;</span> Kembali ke Data Pegawai
+                <span aria-hidden="true">&larr;</span> Kembali ke Data
             </a>
         </div>
 
@@ -212,7 +212,7 @@
                     @empty
                         <tr>
                             <td colspan="6" class="riwayat-kosong">
-                                Pegawai ini belum memiliki riwayat kegiatan.
+                                Belum memiliki riwayat kegiatan.
                             </td>
                         </tr>
                     @endforelse

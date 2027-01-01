@@ -342,7 +342,7 @@
 
         <div class="topbar-title">
             <h2>@yield('page-title', 'Dashboard')</h2>
-            <p>Sistem Informasi Surat Pertanggungjawaban Puskesmas Sukoharjo 2</p>
+            <p>Sistem Informasi Surat Pertanggungjawaban Keuangan Puskesmas Sukoharjo 2</p>
         </div>
 
         <div class="profile">

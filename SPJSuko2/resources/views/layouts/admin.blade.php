@@ -414,8 +414,8 @@ body.sidebar-collapsed .main {
 
     <!-- BRAND -->
     <div class="brand">
-        <h2>SPJ PUSKESMAS</h2>
-        <p>Sukoharjo 2</p>
+        <h2>SI-JOKO 2</h2>
+        <p>Sistem Informasi Pertanggungjawaban Keuangan Puskesmas  Sukoharjo 2</p>
     </div>
 
         
@@ -469,7 +469,7 @@ body.sidebar-collapsed .main {
     <a href="{{ route('admin.manajemen-akun') }}"
        class="{{ request()->routeIs('admin.manajemen-akun*') ? 'active' : '' }}">
         <span class="menu-icon">👤</span>
-        Manajemen Akun
+        Pengaturan Akun
     </a>
 
 </nav>
@@ -482,7 +482,7 @@ body.sidebar-collapsed .main {
 
             <div class="topbar-title">
                 <h2>@yield('page-title', 'Dashboard')</h2>
-                <p>Sistem Informasi Surat Pertanggungjawaban Puskesmas Sukoharjo 2</p>
+                <p>Sistem Informasi Surat Pertanggungjawaban Keuangan Puskesmas Sukoharjo 2</p>
             </div>
 
             <div class="admin-dropdown">

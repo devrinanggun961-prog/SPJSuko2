@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Login - SPJ Puskesmas Sukoharjo 2</title>
+    <title>Login - SI-JOKO 2</title>
 
     <style>
         * {
@@ -447,16 +447,11 @@
         <div class="hero-content">
 
             <h1 class="hero-title">
-                SPJ Puskesmas<br>
-                <span>Sukoharjo 2</span>
+                SI-JOKO <span>2</span>
             </h1>
 
             <p class="hero-description">
-                Sistem informasi terpadu untuk pengelolaan
-                jadwal pegawai, Surat Perintah Tugas (SPT),
-                dan administrasi kegiatan Bantuan Operasional
-                Kesehatan (BOK) secara lebih mudah, tertib,
-                dan efisien.
+                Sistem Informasi Pertanggungjawaban Keuangan Puskesmas Sukoharjo 2.<br>Kelola jadwal pegawai, surat tugas, dan administrasi BOK secara tertib dan efisien.
             </p>
 
             <div class="feature-grid">
@@ -498,7 +493,7 @@
         </div>
 
         <div class="left-footer">
-            © 2026 SPJ Puskesmas Sukoharjo 2
+            © {{ date('Y') }} SI-JOKO 2 · Puskesmas Sukoharjo 2
             · Kabupaten Wonosobo
         </div>
 
@@ -528,8 +523,8 @@
                 <h1>Selamat Datang</h1>
 
                 <p>
-                    Silakan masuk untuk mengakses
-                    Sistem Informasi SPJ Puskesmas Sukoharjo 2.
+                    Silakan masuk ke halaman administrator
+                    SI-JOKO 2.
                 </p>
 
             </div>
@@ -539,12 +534,11 @@
                 <div class="access-icon">🔐</div>
 
                 <div>
-                    <strong>Akses Admin & Pegawai</strong>
+                    <strong>Akses Administrator</strong>
 
                     <small>
-                        Gunakan akun yang telah diberikan oleh
-                        administrator. Sistem akan mengarahkan
-                        Anda sesuai hak akses akun.
+                        Halaman login ini khusus administrator.
+                        Pegawai dapat melihat jadwal tanpa membuat akun atau login.
                     </small>
                 </div>
             </div>
@@ -570,7 +564,7 @@
                         type="text"
                         id="username"
                         name="username"
-                        placeholder="Masukkan username atau NIP Anda"
+                        placeholder="Masukkan username admin"
                         value="{{ old('username') }}"
                         autocomplete="username"
                         required
@@ -637,14 +631,17 @@
 
                 <!-- TOMBOL LOGIN -->
                 <button type="submit" class="login-button">
-                    ➜ Masuk ke Dashboard
+                    Masuk
                 </button>
 
             </form>
 
             <div class="login-footer">
-                Akun pegawai dan admin dikelola oleh administrator.<br>
-                © 2026 SPJ Puskesmas Sukoharjo 2<br>
+                <a href="{{ route('pegawai.dashboard') }}"
+                   style="display:inline-block;margin-bottom:12px;color:#123b64;font-weight:600;text-decoration:underline;">
+                    Kembali ke Portal Pegawai (tanpa login)
+                </a><br>
+                © {{ date('Y') }} SI-JOKO 2 · Puskesmas Sukoharjo 2<br>
                 Kabupaten Wonosobo
             </div>
 

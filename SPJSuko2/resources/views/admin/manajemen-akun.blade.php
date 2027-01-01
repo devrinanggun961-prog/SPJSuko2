@@ -1,475 +1,226 @@
-
 @extends('layouts.admin')
 
-@section('title', 'Manajemen Akun')
-@section('page-title', 'Manajemen Akun')
+@section('title', 'Pengaturan Akun')
+@section('page-title', 'Pengaturan Akun')
 
 @section('content')
 
-{{-- CSS TOM SELECT --}}
-<link href="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/css/tom-select.css" rel="stylesheet">
-
 <style>
-    .ts-wrapper {
-        margin-top: 6px;
-    }
-
-    .ts-control {
-        padding: 10px !important;
-        border: 1px solid #ccc !important;
-        border-radius: 5px !important;
-        box-shadow: none !important;
-        font-size: 14px;
-    }
-
-    .ts-dropdown {
-        border-radius: 5px;
-    }
-
-    .ts-dropdown .option {
-        padding: 9px 10px;
-    }
-
-    .ts-dropdown .active {
-        background: #176437;
-        color: white;
+    .pengaturan-akun { background: #fff; border: 1px solid #e8edf2; border-radius: 12px; padding: 25px; box-shadow: 0 2px 8px rgba(0,0,0,.04); }
+    .pengaturan-akun h2 { color: #123b64; font-size: 23px; margin: 0 0 18px; }
+    .akun-profil { border: 1px solid #e0e7ef; border-radius: 11px; padding: 20px 22px; margin-bottom: 18px; }
+    .akun-identitas { display: flex; gap: 15px; align-items: center; padding-bottom: 17px; border-bottom: 1px solid #e5e7eb; }
+    .akun-avatar { width: 58px; height: 58px; border-radius: 50%; background: #e9f0f8; color: #123b64; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; flex-shrink: 0; }
+    .akun-identitas h3 { color: #123b64; margin: 0 0 6px; font-size: 18px; overflow-wrap: anywhere; }
+    .akun-role { font-size: 12px; font-weight: 600; color: #167344; background: #e4f4e9; padding: 4px 9px; border-radius: 5px; display: inline-block; }
+    .akun-info { margin: 0; }
+    .akun-info > div { display: grid; grid-template-columns: minmax(125px, 1fr) minmax(0, 2fr); gap: 15px; padding: 13px 0; border-bottom: 1px solid #e5e7eb; align-items: center; }
+    .akun-info > div:last-child { border-bottom: 0; padding-bottom: 0; }
+    .akun-info dt { color: #64748b; font-size: 13px; }
+    .akun-info dd { margin: 0; color: #263445; font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+    .akun-info .akun-date { font-size: 13px; font-weight: 400; color: #64748b; }
+    .akun-notice { padding: 12px 15px; border-radius: 7px; background: #d1fae5; color: #065f46; font-size: 13px; margin-bottom: 18px; }
+    .akun-panel { border: 1px solid #dce4ec; border-radius: 9px; margin-top: 14px; overflow: hidden; }
+    .akun-panel summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer; padding: 15px 18px; font-size: 14px; font-weight: 600; color: #fff; background: #1e5b91; }
+    .akun-panel summary:hover { background: #123b64; }
+    .akun-panel summary::-webkit-details-marker { display: none; }
+    .akun-panel summary::after { content: '+'; font-size: 19px; color: #fff; line-height: 1; font-weight: 500; }
+    .akun-panel[open] summary::after { content: '−'; }
+    .akun-panel[open] summary { border-bottom: 1px solid #dce4ec; }
+    .akun-form { padding: 18px; }
+    .akun-form label { display: block; color: #334155; font-weight: 600; font-size: 13px; margin: 0 0 7px; }
+    .akun-field { margin-bottom: 16px; }
+    .akun-field input { width: 100%; min-width: 0; height: 42px; border: 1px solid #d1dae4; border-radius: 7px; padding: 10px 12px; font-size: 13px; color: #263445; background: #fff; }
+    .akun-field input:focus { outline: 2px solid #b9d5ee; border-color: #1e5b91; }
+    .akun-password { position: relative; }
+    .akun-password input { padding-right: 48px; }
+    .akun-show-password { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); background: none; border: 0; border-radius: 5px; color: #1e5b91; width: 34px; height: 34px; padding: 7px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .akun-show-password:hover { background: #e9f0f8; }
+    .akun-show-password svg { width: 20px; height: 20px; display: block; flex-shrink: 0; }
+    .akun-show-password .akun-eye-open { display: none; }
+    .akun-show-password[aria-pressed="true"] .akun-eye-open { display: block; }
+    .akun-show-password[aria-pressed="true"] .akun-eye-closed { display: none; }
+    .akun-hint { color: #64748b; font-size: 12px; margin: 6px 0 0; }
+    .akun-error { background: #fef2f2; color: #b91c1c; padding: 12px 15px; border-radius: 7px; margin-bottom: 16px; font-size: 13px; }
+    .akun-error ul { padding: 0 0 0 18px; margin: 0; }
+    .akun-error li + li { margin-top: 4px; }
+    .akun-save { display: inline-flex; align-items: center; justify-content: center; border: 0; background: #1e5b91; color: white; font-size: 13px; font-weight: 600; border-radius: 7px; padding: 11px 16px; cursor: pointer; }
+    .akun-save:hover { background: #123b64; }
+    .akun-save:focus-visible, .akun-show-password:focus-visible, .akun-panel summary:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+    .akun-supernote { color: #64748b; font-size: 12px; line-height: 1.6; margin: 16px 0 0; }
+    @media(max-width:650px) {
+        .pengaturan-akun { padding: 15px; }
+        .akun-profil { padding: 15px; }
+        .akun-info > div { grid-template-columns: 1fr; gap: 5px; }
+        .akun-form { padding: 15px; }
     }
 </style>
 
-<div class="content">
+<section class="pengaturan-akun">
+    <h2>Informasi Akun Administrator</h2>
 
-    <h2>👤 Manajemen Akun</h2>
-    <p>Halaman pengelolaan akun pengguna Sistem Informasi SPJ Puskesmas Sukoharjo 2.</p>
-
-    {{-- PESAN BERHASIL --}}
     @if(session('success'))
-        <div style="background:#d1fae5; color:#065f46; padding:12px 15px; border-radius:6px; margin-bottom:15px;">
-            {{ session('success') }}
-        </div>
+        <div class="akun-notice" role="status">{{ session('success') }}</div>
     @endif
 
-    {{-- PESAN ERROR --}}
-    @if($errors->any())
-        <div style="background:#fee2e2; color:#991b1b; padding:12px 15px; border-radius:6px; margin-bottom:15px;">
-            <ul style="margin:0; padding-left:20px;">
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
+    <div class="akun-profil">
+        <div class="akun-identitas">
+            <div class="akun-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($admin->name, 0, 1)) }}</div>
+            <div>
+                <h3>{{ $admin->name }}</h3>
+                <span class="akun-role">Administrator</span>
+            </div>
         </div>
-    @endif
 
-    {{-- FORM TAMBAH AKUN --}}
-    <div class="table-wrap" style="padding:20px; margin-bottom:25px;">
-
-        <h3 style="margin-top:0;">Tambah Akun Pegawai</h3>
-
-        <form action="{{ route('admin.manajemen-akun.store') }}" method="POST">
-            @csrf
-
-            {{-- NAMA PEGAWAI --}}
-            <div style="margin-bottom:15px;">
-                <label for="pegawai_id">Nama Pegawai</label>
-
-                <select name="pegawai_id" id="pegawai_id" required
-                    style="width:100%;">
-
-                    <option value="">-- Pilih Pegawai --</option>
-
-                    @foreach($pegawaiBelumMemilikiAkun as $pegawai)
-                        <option value="{{ $pegawai->id }}"
-                            {{ old('pegawai_id') == $pegawai->id ? 'selected' : '' }}>
-                            {{ $pegawai->nama }}
-                        </option>
-                    @endforeach
-
-                </select>
+        <dl class="akun-info">
+            <div>
+                <dt>Nama</dt>
+                <dd>{{ $admin->name }}</dd>
             </div>
-
-            {{-- USERNAME --}}
-            <div style="margin-bottom:15px;">
-                <label>Username</label>
-
-                <input type="text"
-                    name="username"
-                    value="{{ old('username') }}"
-                    placeholder="Masukkan username"
-                    required
-                    style="width:100%; padding:10px; margin-top:6px; border:1px solid #ccc; border-radius:5px; box-sizing:border-box;">
+            <div>
+                <dt>Username</dt>
+                <dd>{{ $admin->email }}</dd>
             </div>
-
-            {{-- PASSWORD --}}
-            <div style="margin-bottom:15px;">
-                <label>Password</label>
-
-                <div style="position:relative; margin-top:6px;">
-
-                    <input type="password"
-                        name="password"
-                        id="passwordTambah"
-                        placeholder="Masukkan password"
-                        required
-                        style="width:100%; padding:10px 45px 10px 10px; border:1px solid #ccc; border-radius:5px; box-sizing:border-box;">
-
-                    <button type="button"
-                        onclick="togglePassword('passwordTambah', this)"
-                        style="position:absolute; right:10px; top:50%; transform:translateY(-50%); border:none; background:none; cursor:pointer; font-size:18px;"
-                        title="Lihat password">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                    </button>
-
-                </div>
-
-                <small style="color:#64748b;">
-                    Password minimal 8 karakter.
-                </small>
+            <div>
+                <dt>Role</dt>
+                <dd>Admin</dd>
             </div>
-
-            <button type="submit"
-                style="background:#176437; color:white; padding:10px 18px; border:none; border-radius:5px; cursor:pointer;">
-                + Buat Akun
-            </button>
-
-        </form>
+            <div>
+                <dt>Password</dt>
+                <dd aria-label="Password tidak ditampilkan">••••••••</dd>
+            </div>
+            <div>
+                <dt>Terakhir ganti password</dt>
+                <dd class="akun-date">
+                    {{ $admin->password_changed_at ? $admin->password_changed_at->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d F Y, H:i') . ' WIB' : 'Belum tercatat' }}
+                </dd>
+            </div>
+        </dl>
     </div>
 
-    
-{{-- DAFTAR AKUN PENGGUNA --}}
-<div class="table-wrap">
-
-    <h3 style="padding:15px 15px 0;">
-        Daftar Akun Pengguna
-    </h3>
-
-    <p style="padding:0 15px;color:#64748b;font-size:13px;">
-        Password asli tidak ditampilkan demi keamanan.
-    </p>
-
-    <div style="overflow-x:auto; padding:0 15px 15px;">
-
-        <table style="width:100%; border-collapse:collapse;">
-
-            <thead>
-                <tr>
-                    <th>No</th>
-                    <th>Nama Pengguna</th>
-                    <th>Username</th>
-                    <th>Password</th>
-                    <th>Role</th>
-                    <th>Aksi</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                @forelse($akun as $index => $user)
-
-                    <tr>
-
-                        <td>{{ $index + 1 }}</td>
-
-                        <td>{{ $user->name }}</td>
-
-                        <td>{{ $user->email }}</td>
-
-                        {{-- PASSWORD --}}
-                        <td style="color:#64748b;">
-                            Tersimpan
-                        </td>
-
-                        {{-- ROLE --}}
-                        <td>
-                            {{ ucfirst($user->role) }}
-                        </td>
-
-                        
-{{-- AKSI --}}
-<td style="white-space:nowrap;">
-
-    @if($user->role === 'admin')
-
-        @if($user->id === auth()->id())
-
-            {{-- ADMINISTRATOR UTAMA: HANYA EDIT --}}
-            <button type="button"
-                class="btn-edit-akun"
-                data-name="{{ $user->name }}"
-                data-username="{{ $user->email }}"
-                data-url="{{ route('admin.manajemen-akun.update', $user->id) }}"
-                style="background:#2563eb; color:white; padding:7px 12px; border:none; border-radius:5px; cursor:pointer;">
-                ✏️ Edit
-            </button>
-
-        @else
-
-            <span style="color:#64748b;">
-                Akun Admin Lain
-            </span>
-
-        @endif
-
-    @else
-
-        {{-- PEGAWAI: EDIT DAN HAPUS --}}
-        <button type="button"
-            class="btn-edit-akun"
-            data-name="{{ $user->name }}"
-            data-username="{{ $user->email }}"
-            data-url="{{ route('admin.manajemen-akun.update', $user->id) }}"
-            style="background:#2563eb; color:white; padding:7px 12px; border:none; border-radius:5px; cursor:pointer;">
-            ✏️ Edit
-        </button>
-
-        <form action="{{ route('admin.manajemen-akun.destroy', $user->id) }}"
-            method="POST"
-            style="display:inline;"
-            onsubmit="return confirm('Yakin ingin menghapus akun pegawai ini?')">
-
-            @csrf
-            @method('DELETE')
-
-            <button type="submit"
-                style="background:#dc2626; color:white; padding:7px 12px; border:none; border-radius:5px; cursor:pointer;">
-                🗑 Hapus
-            </button>
-
-        </form>
-
-    @endif
-
-</td>
-
-
-                    </tr>
-
-                @empty
-
-                    <tr>
-                        <td colspan="6" style="text-align:center; padding:20px;">
-                            Belum ada data akun pengguna.
-                        </td>
-                    </tr>
-
-                @endforelse
-
-            </tbody>
-
-        </table>
-
-    </div>
-</div>
-
-
-{{-- MODAL EDIT AKUN PEGAWAI --}}
-<div id="modalEditAkun"
-    style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:9999; align-items:center; justify-content:center; padding:15px;">
-
-    <div style="background:white; width:100%; max-width:480px; border-radius:10px; padding:25px; box-sizing:border-box;">
-
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-
-            <h3 style="margin:0;">
-                ✏️ Edit Akun
-            </h3>
-
-            <button type="button"
-                onclick="tutupModalEdit()"
-                style="border:none; background:none; font-size:24px; cursor:pointer;">
-                &times;
-            </button>
-
-        </div>
-
-        <form id="formEditAkun" method="POST">
-
+    <details class="akun-panel" @if($errors->profil->any()) open @endif>
+        <summary>Edit Profil</summary>
+        <form class="akun-form" method="POST" action="{{ route('admin.manajemen-akun.profil') }}">
             @csrf
             @method('PUT')
-
-            {{-- NAMA PEGAWAI --}}
-            <div style="margin-bottom:15px;">
-                <label>Nama Pegawai</label>
-
-                <input type="text"
-                    id="editNama"
-                    readonly
-                    style="width:100%; padding:10px; margin-top:6px; border:1px solid #ccc; border-radius:5px; background:#f3f4f6; box-sizing:border-box;">
-            </div>
-
-            {{-- USERNAME --}}
-            <div style="margin-bottom:15px;">
-                <label>Username</label>
-
-                <input type="text"
-                    name="username"
-                    id="editUsername"
-                    required
-                    style="width:100%; padding:10px; margin-top:6px; border:1px solid #ccc; border-radius:5px; box-sizing:border-box;">
-            </div>
-
-            {{-- PASSWORD LAMA --}}
-            <div style="margin-bottom:15px;">
-                <label>Password Lama</label>
-
-                <input type="text"
-                    value="Password tersimpan"
-                    readonly
-                    style="width:100%; padding:10px; margin-top:6px; border:1px solid #ccc; border-radius:5px; background:#f3f4f6; box-sizing:border-box;">
-
-                <small style="color:#64748b;">
-                    Password lama tidak dapat ditampilkan kembali karena tersimpan dalam bentuk hash.
-                </small>
-            </div>
-
-            {{-- PASSWORD BARU --}}
-            <div style="margin-bottom:8px;">
-                <label>Password Baru</label>
-
-                <div style="position:relative; margin-top:6px;">
-
-                    <input type="password"
-                        name="password"
-                        id="passwordEdit"
-                        placeholder="Masukkan password baru"
-                        style="width:100%; padding:10px 45px 10px 10px; border:1px solid #ccc; border-radius:5px; box-sizing:border-box;">
-
-                    <button type="button"
-                        onclick="togglePassword('passwordEdit', this)"
-                        style="position:absolute; right:10px; top:50%; transform:translateY(-50%); border:none; background:none; cursor:pointer; font-size:18px;"
-                        title="Lihat password">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                    </button>
-
+            @if($errors->profil->any())
+                <div class="akun-error" role="alert">
+                    <ul>
+                        @foreach($errors->profil->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
                 </div>
+            @endif
 
-                <small style="color:#64748b;">
-                    Kosongkan jika tidak ingin mengganti password.
-                    Minimal 8 karakter jika diisi.
-                </small>
+            <div class="akun-field">
+                <label for="namaAdmin">Nama administrator</label>
+                <input type="text" id="namaAdmin" name="name" value="{{ old('name', $admin->name) }}" autocomplete="name" maxlength="255" required>
             </div>
-
-            {{-- TOMBOL MODAL --}}
-            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:25px;">
-
-                <button type="button"
-                    onclick="tutupModalEdit()"
-                    style="background:#e5e7eb; color:#333; padding:10px 16px; border:none; border-radius:5px; cursor:pointer;">
-                    Batal
-                </button>
-
-                <button type="submit"
-                    style="background:#176437; color:white; padding:10px 16px; border:none; border-radius:5px; cursor:pointer;">
-                    Simpan Perubahan
-                </button>
-
+            <div class="akun-field">
+                <label for="usernameAdmin">Username</label>
+                <input type="text" id="usernameAdmin" name="username" value="{{ old('username', $admin->email) }}" autocomplete="username" minlength="3" maxlength="255" required>
             </div>
-
+            <div class="akun-field">
+                <label for="konfirmasiProfil">Password saat ini</label>
+                <div class="akun-password">
+                    <input type="password" id="konfirmasiProfil" name="current_password" autocomplete="current-password" required>
+                    <button type="button" class="akun-show-password" data-password="konfirmasiProfil" aria-label="Tampilkan password" title="Tampilkan password" aria-pressed="false">
+                        <svg class="akun-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        <svg class="akun-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M3 3l18 18M10.6 10.7a2 2 0 0 0 2.7 2.7M9.8 5.2C10.5 5.1 11.2 5 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.4M6.1 6.1C3.5 8.1 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/>
+                        </svg>
+                    </button>
+                </div>
+                <p class="akun-hint">Masukkan password saat ini untuk mengonfirmasi perubahan profil.</p>
+            </div>
+            <button class="akun-save" type="submit">Simpan Profil</button>
         </form>
-    </div>
-</div>
+    </details>
 
-{{-- JAVASCRIPT TOM SELECT --}}
-<script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/js/tom-select.complete.min.js"></script>
+    <details class="akun-panel" @if($errors->password->any()) open @endif>
+        <summary>Ganti Password</summary>
+        <form class="akun-form" method="POST" action="{{ route('admin.manajemen-akun.password') }}">
+            @csrf
+            @method('PUT')
+            @if($errors->password->any())
+                <div class="akun-error" role="alert">
+                    <ul>
+                        @foreach($errors->password->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div class="akun-field">
+                <label for="passwordLama">Password lama</label>
+                <div class="akun-password">
+                    <input type="password" id="passwordLama" name="current_password" autocomplete="current-password" required>
+                    <button type="button" class="akun-show-password" data-password="passwordLama" aria-label="Tampilkan password" title="Tampilkan password" aria-pressed="false">
+                        <svg class="akun-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        <svg class="akun-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M3 3l18 18M10.6 10.7a2 2 0 0 0 2.7 2.7M9.8 5.2C10.5 5.1 11.2 5 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.4M6.1 6.1C3.5 8.1 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="akun-field">
+                <label for="passwordBaru">Password baru</label>
+                <div class="akun-password">
+                    <input type="password" id="passwordBaru" name="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+                    <button type="button" class="akun-show-password" data-password="passwordBaru" aria-label="Tampilkan password" title="Tampilkan password" aria-pressed="false">
+                        <svg class="akun-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        <svg class="akun-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M3 3l18 18M10.6 10.7a2 2 0 0 0 2.7 2.7M9.8 5.2C10.5 5.1 11.2 5 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.4M6.1 6.1C3.5 8.1 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/>
+                        </svg>
+                    </button>
+                </div>
+                <p class="akun-hint">Minimal 8 karakter dan berbeda dari password lama.</p>
+            </div>
+            <div class="akun-field">
+                <label for="konfirmasiPassword">Konfirmasi password baru</label>
+                <div class="akun-password">
+                    <input type="password" id="konfirmasiPassword" name="password_confirmation" autocomplete="new-password" minlength="8" maxlength="72" required>
+                    <button type="button" class="akun-show-password" data-password="konfirmasiPassword" aria-label="Tampilkan password" title="Tampilkan password" aria-pressed="false">
+                        <svg class="akun-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        <svg class="akun-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M3 3l18 18M10.6 10.7a2 2 0 0 0 2.7 2.7M9.8 5.2C10.5 5.1 11.2 5 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.4M6.1 6.1C3.5 8.1 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <button class="akun-save" type="submit">Simpan Password</button>
+        </form>
+    </details>
+
+    <p class="akun-supernote">Pegawai tidak lagi memerlukan akun untuk mengakses portal jadwal. Data pegawai dikelola melalui menu Data Pegawai.</p>
+</section>
 
 <script>
-
-// DROPDOWN NAMA PEGAWAI YANG BISA DIKETIK
-document.addEventListener('DOMContentLoaded', function () {
-
-    new TomSelect('#pegawai_id', {
-        create: false,
-        placeholder: '-- Ketik nama pegawai --',
-        searchField: ['text'],
-        sortField: {
-            field: 'text',
-            direction: 'asc'
-        },
-        allowEmptyOption: true
+    document.querySelectorAll('[data-password]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const input = document.getElementById(button.dataset.password);
+            if (!input) return;
+            const tampil = input.type === 'password';
+            input.type = tampil ? 'text' : 'password';
+            button.setAttribute('aria-pressed', String(tampil));
+            button.setAttribute('aria-label', tampil ? 'Sembunyikan password' : 'Tampilkan password');
+            button.title = tampil ? 'Sembunyikan password' : 'Tampilkan password';
+        });
     });
-
-});
-
-
-// IKON MATA UNTUK LIHAT DAN SEMBUNYIKAN PASSWORD
-function ikonMata(terbuka) {
-    if (terbuka) {
-        return `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
-    }
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a14.7 14.7 0 0 1-3 3.8"/><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.5 10.5 0 0 0 4-.8"/></svg>`;
-}
-
-function togglePassword(id, tombol) {
-
-    const input = document.getElementById(id);
-
-    if (input.type === 'password') {
-        input.type = 'text';
-        tombol.innerHTML = ikonMata(false);
-        tombol.title = 'Sembunyikan password';
-    } else {
-        input.type = 'password';
-        tombol.innerHTML = ikonMata(true);
-        tombol.title = 'Lihat password';
-    }
-}
-
-
-// BUKA MODAL EDIT
-function bukaModalEdit(nama, username, url) {
-
-    document.getElementById('editNama').value = nama;
-    document.getElementById('editUsername').value = username;
-    document.getElementById('passwordEdit').value = '';
-    document.getElementById('formEditAkun').action = url;
-
-    document.getElementById('passwordEdit').type = 'password';
-
-    const tombolMata = document.querySelector(
-        '#passwordEdit + button'
-    );
-
-    if (tombolMata) {
-        tombolMata.innerHTML = ikonMata(true);
-    }
-
-    document.getElementById('modalEditAkun').style.display = 'flex';
-}
-
-
-// TUTUP MODAL EDIT
-function tutupModalEdit() {
-
-    document.getElementById('modalEditAkun').style.display = 'none';
-
-    document.getElementById('passwordEdit').value = '';
-
-}
-
-
-// EVENT TOMBOL EDIT
-document.querySelectorAll('.btn-edit-akun').forEach(function(tombol) {
-
-    tombol.addEventListener('click', function() {
-
-        bukaModalEdit(
-            this.dataset.name,
-            this.dataset.username,
-            this.dataset.url
-        );
-
-    });
-
-});
-
-
-// TUTUP MODAL JIKA KLIK BAGIAN LUAR
-document.getElementById('modalEditAkun').addEventListener('click', function(event) {
-
-    if (event.target === this) {
-        tutupModalEdit();
-    }
-
-});
-
 </script>
 
 @endsection
