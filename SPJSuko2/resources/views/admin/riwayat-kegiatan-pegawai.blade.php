@@ -85,10 +85,61 @@
         overflow-wrap: anywhere;
     }
 
+    .riwayat-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px 16px;
+        margin-bottom: 14px;
+    }
+
     .riwayat-total {
-        margin: 0 0 14px;
+        margin: 0;
         color: #64748b;
         font-size: 14px;
+    }
+
+    .riwayat-search {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        flex: 0 1 410px;
+        min-width: 0;
+        padding: 0 12px;
+        background: #fff;
+        border: 1px solid #d3dce8;
+        border-radius: 7px;
+        color: #64748b;
+    }
+
+    .riwayat-search:focus-within {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+    }
+
+    .riwayat-search input {
+        width: 100%;
+        min-width: 0;
+        min-height: 38px;
+        padding: 8px 0;
+        border: 0;
+        outline: none;
+        background: transparent;
+        font: inherit;
+        font-size: 13px;
+        color: #263445;
+    }
+
+    .riwayat-hasil-cari {
+        display: block;
+        margin-top: 4px;
+        font-size: 12px;
+        color: #64748b;
+    }
+
+    .riwayat-table tr[hidden], .riwayat-hasil-cari[hidden] {
+        display: none !important;
     }
 
     .riwayat-total strong {
@@ -179,10 +230,23 @@
             </div>
         </dl>
 
-        <p class="riwayat-total">
-            Total kegiatan yang diikuti:
-            <strong>{{ $riwayatKegiatan->count() }} kegiatan</strong>
-        </p>
+        <div class="riwayat-toolbar">
+            <div>
+                <p class="riwayat-total">
+                    Total kegiatan yang diikuti:
+                    <strong>{{ $riwayatKegiatan->count() }} kegiatan</strong>
+                </p>
+                <span class="riwayat-hasil-cari" id="hasilCariRiwayat" aria-live="polite" hidden></span>
+            </div>
+            <div class="riwayat-search">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>
+                </svg>
+                <input type="search" id="cariRiwayat" placeholder="Cari kegiatan, jenis, tanggal, jam, lokasi..."
+                       aria-label="Cari riwayat berdasarkan kegiatan, jenis, tanggal, waktu, atau lokasi"
+                       autocomplete="off">
+            </div>
+        </div>
 
         <div class="riwayat-table-wrap">
             <table class="riwayat-table" aria-label="Riwayat kegiatan pegawai">
@@ -198,14 +262,24 @@
                 </thead>
                 <tbody>
                     @forelse($riwayatKegiatan as $kegiatan)
-                        <tr>
+                        @php
+                            $tanggalRiwayat = $kegiatan->tanggal ? \Carbon\Carbon::parse($kegiatan->tanggal)->locale('id') : null;
+                            $tanggalCari = $tanggalRiwayat ? implode(' ', [
+                                $tanggalRiwayat->format('Y-m-d'),
+                                $tanggalRiwayat->format('d/m/Y'),
+                                $tanggalRiwayat->format('j/n/Y'),
+                                $tanggalRiwayat->format('d-m-Y'),
+                                $tanggalRiwayat->format('j-n-Y'),
+                                $tanggalRiwayat->format('m/Y'),
+                                $tanggalRiwayat->translatedFormat('j F Y'),
+                            ]) : '';
+                        @endphp
+                        <tr class="baris-riwayat" data-tanggal-cari="{{ $tanggalCari }}">
                             <td>{{ $loop->iteration }}</td>
                             <td>{{ $kegiatan->nama_kegiatan ?: '-' }}</td>
                             <td>{{ ucwords(str_replace('_', ' ', $kegiatan->jenis_keperluan ?? '-')) }}</td>
                             <td class="riwayat-nowrap">
-                                {{ $kegiatan->tanggal
-                                    ? \Carbon\Carbon::parse($kegiatan->tanggal)->locale('id')->translatedFormat('d F Y')
-                                    : '-' }}
+                                {{ $tanggalRiwayat ? $tanggalRiwayat->translatedFormat('d F Y') : '-' }}
                             </td>
                             <td class="riwayat-nowrap">{{ $kegiatan->jam ?: '-' }}</td>
                             <td>{{ $kegiatan->lokasi ?: '-' }}</td>
@@ -217,9 +291,46 @@
                             </td>
                         </tr>
                     @endforelse
+                    <tr id="riwayatTidakDitemukan" hidden>
+                        <td colspan="6" class="riwayat-kosong">Tidak ditemukan kegiatan yang sesuai dengan pencarian.</td>
+                    </tr>
                 </tbody>
             </table>
         </div>
     </section>
 </div>
+<script>
+(function () {
+    const input = document.getElementById('cariRiwayat');
+    const hasil = document.getElementById('hasilCariRiwayat');
+    const kosong = document.getElementById('riwayatTidakDitemukan');
+    const baris = Array.from(document.querySelectorAll('.riwayat-table .baris-riwayat'));
+    if (!input || !hasil || !kosong) return;
+
+    function normalisasi(teks) {
+        return String(teks || '').normalize('NFKC').toLocaleLowerCase('id').trim().replace(/\s+/g, ' ');
+    }
+
+    // Jangan sertakan nomor urut dalam pencarian: nomor 1 bukan tanggal 1.
+    const daftar = baris.map(row => ({
+        row,
+        teks: normalisasi(Array.from(row.cells).slice(1).map(cell => cell.textContent).join(' ') + ' ' + (row.dataset.tanggalCari || ''))
+    }));
+
+    function filterRiwayat() {
+        const kata = normalisasi(input.value).split(' ').filter(Boolean);
+        let jumlah = 0;
+        daftar.forEach(({row, teks}) => {
+            const cocok = kata.every(kunci => teks.includes(kunci));
+            row.hidden = !cocok;
+            if (cocok) jumlah++;
+        });
+        hasil.hidden = kata.length === 0;
+        hasil.textContent = 'Menampilkan ' + jumlah + ' dari ' + baris.length + ' kegiatan.';
+        kosong.hidden = baris.length === 0 || kata.length === 0 || jumlah > 0;
+    }
+    input.addEventListener('input', filterRiwayat);
+    filterRiwayat();
+})();
+</script>
 @endsection

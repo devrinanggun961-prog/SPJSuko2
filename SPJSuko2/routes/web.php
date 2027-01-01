@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -97,27 +96,28 @@ Route::middleware(['auth:admin'])->group(function () {
 
         abort_unless($admin && $admin->role === 'admin', 403);
 
-        $totalDokumen = Kegiatan::count();
+        // Satu jadwal aktif yang memiliki pegawai menghasilkan satu paket:
+        // Surat Tugas, SPD, dan Laporan Hasil. PDF dibentuk dari jadwal yang
+        // sama saat dibuka/diunduh, bukan tiga record kegiatan terpisah.
+        $jumlahPaket = Kegiatan::query()
+            ->where(function ($query) {
+                $query->whereNull('status')
+                    ->orWhere('status', '!=', 'dibatalkan');
+            })
+            ->whereIn('jenis_keperluan', [
+                'surat_tugas', 'perjalanan_dinas', 'hasil_pyd',
+                'laporan_hasil', 'kegiatan',
+            ])
+            ->whereHas('pegawai')
+            ->count();
 
-        $jumlahSuratTugas = Kegiatan::where(
-            'jenis_keperluan',
-            'surat_tugas'
-        )->count();
+        $jumlahSuratTugas = $jumlahPaket;
+        $jumlahSppd = $jumlahPaket;
+        $jumlahLaporan = $jumlahPaket;
+        $totalDokumen = $jumlahSuratTugas + $jumlahSppd + $jumlahLaporan;
 
-        $jumlahSppd = Kegiatan::where(
-            'jenis_keperluan',
-            'perjalanan_dinas'
-        )->count();
-
-        $jumlahLaporan = Kegiatan::where(
-            'jenis_keperluan',
-            'laporan_hasil'
-        )->count();
-
-        $jumlahPyd = Kegiatan::where(
-            'jenis_keperluan',
-            'hasil_pyd'
-        )->count();
+        // Alias lama untuk kompatibilitas view; bukan dokumen keempat.
+        $jumlahPyd = $jumlahLaporan;
 
         return view('admin.dashboard', compact(
             'totalDokumen',

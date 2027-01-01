@@ -6,8 +6,21 @@ use App\Models\Kegiatan;
 use App\Models\Pegawai;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Str;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class JadwalDinasController extends Controller
 {
@@ -17,6 +30,12 @@ class JadwalDinasController extends Controller
 
     public function index(Request $request)
     {
+        // Gunakan route halaman kalender yang sudah ada. Permintaan ekspor
+        // diproses sebelum membuat tampilan, sehingga tidak perlu route baru.
+        if ($request->query('export') === 'excel') {
+            return $this->unduhExcel($request);
+        }
+
         $bulanBerjalan = now('Asia/Jakarta')->format('Y-m');
         $bulan = $request->query('bulan', $bulanBerjalan);
 
@@ -55,6 +74,8 @@ class JadwalDinasController extends Controller
             ->addMonth()
             ->format('Y-m');
 
+        $tanggalMerah = self::tanggalMerahJadwal();
+
         return view('admin.jadwal-pegawai', compact(
             'pegawaiList',
             'kegiatanList',
@@ -64,8 +85,384 @@ class JadwalDinasController extends Controller
             'bulan',
             'bulanBerjalan',
             'bulanSebelumnya',
-            'bulanBerikutnya'
+            'bulanBerikutnya',
+            'tanggalMerah'
         ));
+    }
+
+    // ==========================================
+    // UNDUH JADWAL DALAM FORMAT EXCEL (.XLSX)
+    // ==========================================
+
+    // Sumber bersama kalender admin, portal pegawai, dan ekspor Excel.
+    // Hari Minggu dihitung dari tanggal kalender, bukan dari daftar ini.
+    // 2026: SKB No. 1497/2025, 2/2025, dan 5/2025.
+    // https://www.setneg.go.id/baca/index/inilah_skb_3_menteri_libur_nasional_dan_cuti_bersama_2026
+    // 2027: SKB No. 1205/2026, 3/2026, dan 2/2026 (15 September 2026).
+    // https://setneg.go.id/baca/index/inilah_skb_3_menteri_libur_nasional_dan_cuti_bersama_2027
+    // Tanggal untuk tahun berikutnya perlu ditambahkan setelah SKB resmi terbit.
+    public static function tanggalMerahJadwal(): array
+    {
+        return [
+            // Hari libur nasional dan cuti bersama 2026.
+            '2026-01-01' => 'Tahun Baru Masehi',
+            '2026-01-16' => 'Isra Mikraj Nabi Muhammad SAW',
+            '2026-02-16' => 'Cuti Bersama Tahun Baru Imlek',
+            '2026-02-17' => 'Tahun Baru Imlek',
+            '2026-03-18' => 'Cuti Bersama Hari Suci Nyepi',
+            '2026-03-19' => 'Hari Suci Nyepi',
+            '2026-03-20' => 'Cuti Bersama Idulfitri',
+            '2026-03-21' => 'Hari Raya Idulfitri',
+            '2026-03-22' => 'Hari Raya Idulfitri',
+            '2026-03-23' => 'Cuti Bersama Idulfitri',
+            '2026-03-24' => 'Cuti Bersama Idulfitri',
+            '2026-04-03' => 'Wafat Yesus Kristus',
+            '2026-04-05' => 'Paskah',
+            '2026-05-01' => 'Hari Buruh Internasional',
+            '2026-05-14' => 'Kenaikan Yesus Kristus',
+            '2026-05-15' => 'Cuti Bersama Kenaikan Yesus Kristus',
+            '2026-05-27' => 'Hari Raya Iduladha',
+            '2026-05-28' => 'Cuti Bersama Iduladha',
+            '2026-05-31' => 'Hari Raya Waisak',
+            '2026-06-01' => 'Hari Lahir Pancasila',
+            '2026-06-16' => 'Tahun Baru Islam',
+            '2026-08-17' => 'Hari Kemerdekaan RI',
+            '2026-08-25' => 'Maulid Nabi Muhammad SAW',
+            '2026-12-24' => 'Cuti Bersama Natal',
+            '2026-12-25' => 'Hari Raya Natal',
+
+            // 18 hari libur nasional dan 8 hari cuti bersama tahun 2027.
+            '2027-01-01' => 'Tahun Baru Masehi',
+            '2027-01-05' => 'Isra Mikraj Nabi Muhammad SAW',
+            '2027-02-05' => 'Cuti Bersama Tahun Baru Imlek',
+            '2027-02-06' => 'Tahun Baru Imlek',
+            '2027-03-08' => 'Hari Suci Nyepi',
+            '2027-03-09' => 'Cuti Bersama Idulfitri',
+            '2027-03-10' => 'Hari Raya Idulfitri',
+            '2027-03-11' => 'Hari Raya Idulfitri',
+            '2027-03-12' => 'Cuti Bersama Idulfitri',
+            '2027-03-15' => 'Cuti Bersama Idulfitri',
+            '2027-03-25' => 'Cuti Bersama Wafat Yesus Kristus',
+            '2027-03-26' => 'Wafat Yesus Kristus',
+            '2027-03-28' => 'Paskah',
+            '2027-05-01' => 'Hari Buruh Internasional',
+            '2027-05-06' => 'Kenaikan Yesus Kristus',
+            '2027-05-17' => 'Hari Raya Iduladha',
+            '2027-05-18' => 'Cuti Bersama Iduladha',
+            '2027-05-19' => 'Cuti Bersama Waisak',
+            '2027-05-20' => 'Hari Raya Waisak',
+            '2027-06-01' => 'Hari Lahir Pancasila',
+            '2027-06-06' => 'Tahun Baru Islam',
+            '2027-08-15' => 'Maulid Nabi Muhammad SAW',
+            '2027-08-17' => 'Hari Kemerdekaan RI',
+            '2027-12-24' => 'Cuti Bersama Natal',
+            '2027-12-25' => 'Hari Raya Natal',
+            '2027-12-26' => 'Isra Mikraj Nabi Muhammad SAW',
+        ];
+    }
+
+    private function unduhExcel(Request $request)
+    {
+        abort_unless(auth('admin')->user()?->role === 'admin', 403);
+
+        $cakupan = $request->validate([
+            'cakupan' => 'required|in:bulan,tahun,pegawai',
+        ])['cakupan'];
+
+        $periode = $cakupan;
+        $pegawai = null;
+        if ($cakupan === 'pegawai') {
+            $pilihan = $request->validate([
+                'pegawai_id' => 'required|integer|exists:pegawai,id',
+                'periode_pegawai' => 'required|in:bulan,tahun,semua',
+            ]);
+            $pegawai = Pegawai::query()->select('id', 'nama')->findOrFail($pilihan['pegawai_id']);
+            $periode = $pilihan['periode_pegawai'];
+        }
+
+        $pegawaiList = $pegawai ? collect([$pegawai]) : Pegawai::orderBy('nama')->get(['id', 'nama']);
+        $bulanList = [];
+        $namaPeriode = 'semua-periode';
+        $awal = null;
+        $akhir = null;
+
+        if ($periode === 'bulan') {
+            $bulan = $request->validate([
+                'bulan_export' => ['required', 'date_format:Y-m', 'regex:/^[1-9][0-9]{3}-(0[1-9]|1[0-2])$/D'],
+            ])['bulan_export'];
+            $awal = Carbon::createFromFormat('!Y-m', $bulan, 'Asia/Jakarta')->startOfMonth();
+            $akhir = $awal->copy()->endOfMonth();
+            $bulanList[] = $awal->format('Y-m');
+            $namaPeriode = $awal->format('Y-m');
+        } elseif ($periode === 'tahun') {
+            $tahun = (int) $request->validate([
+                'tahun_export' => 'required|integer|between:1900,9999',
+            ])['tahun_export'];
+            $awal = Carbon::create($tahun, 1, 1, 0, 0, 0, 'Asia/Jakarta');
+            $akhir = $awal->copy()->endOfYear();
+            for ($bulanKe = 1; $bulanKe <= 12; $bulanKe++) {
+                $bulanList[] = $awal->copy()->month($bulanKe)->format('Y-m');
+            }
+            $namaPeriode = (string) $tahun;
+        }
+
+        // Gunakan penugasan dan status yang sama dengan kalender web.
+        $query = DB::table('kegiatan_pegawai as kp')
+            ->join('kegiatans as k', 'k.id', '=', 'kp.kegiatan_id')
+            ->where(function ($q) {
+                $q->whereNull('k.status')->orWhere('k.status', '!=', 'dibatalkan');
+            })
+            ->select('kp.pegawai_id', 'k.id', 'k.tanggal', 'k.shift', 'k.jam',
+                'k.nama_kegiatan', 'k.lokasi', 'k.keterangan')
+            ->orderBy('k.tanggal')->orderBy('k.jam')->orderBy('k.id');
+
+        if ($awal && $akhir) {
+            $query->whereBetween('k.tanggal', [$awal->toDateString(), $akhir->toDateString()]);
+        }
+        if ($pegawai) {
+            $query->where('kp.pegawai_id', $pegawai->id);
+        }
+
+        $jadwal = [];
+        foreach ($query->cursor() as $kegiatan) {
+            $tanggal = Carbon::parse($kegiatan->tanggal, 'Asia/Jakarta');
+            $jadwal[$tanggal->format('Y-m')][$tanggal->toDateString()][$kegiatan->shift][$kegiatan->pegawai_id][] = $kegiatan;
+        }
+
+        // Semua periode satu pegawai: tampilkan bulan yang mempunyai kegiatan.
+        // Jika belum ada jadwal, tetap sediakan kalender bulan berjalan.
+        if ($periode === 'semua') {
+            $bulanList = array_keys($jadwal);
+            sort($bulanList, SORT_STRING);
+            if (!$bulanList) {
+                $bulanList[] = now('Asia/Jakarta')->format('Y-m');
+            }
+        }
+
+        $buku = new Spreadsheet();
+        $buku->getDefaultStyle()->getFont()->setName('Calibri')->setSize(11);
+        $fileSementara = null;
+
+        try {
+            $tanggalMerah = self::tanggalMerahJadwal();
+            foreach ($bulanList as $index => $bulan) {
+                $sheet = $index === 0 ? $buku->getActiveSheet() : $buku->createSheet();
+                $this->buatSheetKalender(
+                    $sheet,
+                    Carbon::createFromFormat('!Y-m', $bulan, 'Asia/Jakarta'),
+                    $pegawaiList,
+                    $jadwal[$bulan] ?? [],
+                    $tanggalMerah
+                );
+            }
+            $buku->setActiveSheetIndex(0);
+
+            // Selesaikan berkas dahulu. Jangan menulis arsip ZIP langsung ke
+            // php://output karena sedikit keluaran PHP dapat merusak unduhan.
+            $fileSementara = tempnam(sys_get_temp_dir(), 'sijoko_xlsx_');
+            if ($fileSementara === false) {
+                throw new \RuntimeException('Tidak dapat membuat file sementara Excel.');
+            }
+            $writer = new Xlsx($buku);
+            $writer->setPreCalculateFormulas(false);
+            $writer->save($fileSementara);
+            clearstatcache(true, $fileSementara);
+
+            // XLSX merupakan arsip ZIP dengan struktur Office Open XML.
+            $zip = new \ZipArchive();
+            if ($zip->open($fileSementara, \ZipArchive::CHECKCONS) !== true) {
+                throw new \RuntimeException('File Excel yang dihasilkan bukan arsip ZIP valid.');
+            }
+            try {
+                foreach (['[Content_Types].xml', '_rels/.rels', 'xl/workbook.xml', 'xl/worksheets/sheet1.xml'] as $bagian) {
+                    if ($zip->locateName($bagian) === false) {
+                        throw new \RuntimeException('Struktur file Excel tidak lengkap: ' . $bagian);
+                    }
+                }
+            } finally {
+                $zip->close();
+            }
+
+            // Buang hanya whitespace dari buffer jika masih ada, misalnya
+            // baris kosong sebelum tag PHP. Jangan sembunyikan error PHP.
+            if (ob_get_level() > 0) {
+                $buffer = ob_get_contents();
+                $statusBuffer = ob_get_status();
+                if (is_string($buffer) && $buffer !== '' && trim($buffer) === ''
+                    && (($statusBuffer['flags'] ?? 0) & PHP_OUTPUT_HANDLER_CLEANABLE)) {
+                    ob_clean();
+                }
+            }
+
+            $namaPegawai = $pegawai ? (Str::slug($pegawai->nama) ?: (string) $pegawai->id) . '_' : '';
+            $namaFile = 'Jadwal Pegawai_' . $namaPegawai . $namaPeriode . '.xlsx';
+
+            return response()->download($fileSementara, $namaFile, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ])->setPrivate()->deleteFileAfterSend(true);
+        } catch (\Throwable $e) {
+            if (is_string($fileSementara) && is_file($fileSementara)) {
+                @unlink($fileSementara);
+            }
+            report($e);
+            return redirect()->route('admin.jadwal-pegawai', [
+                'bulan' => $bulanList[0] ?? now('Asia/Jakarta')->format('Y-m'),
+            ])->withErrors(['excel' => 'Gagal membuat file Excel. Periksa kembali log Laravel.']);
+        } finally {
+            $buku->disconnectWorksheets();
+        }
+    }
+
+    private function buatSheetKalender(Worksheet $sheet, Carbon $awalBulan, $pegawaiList, array $jadwal, array $tanggalMerah): void
+    {
+        $namaBulan = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        $namaHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        $judul = $namaBulan[$awalBulan->month] . ' ' . $awalBulan->year;
+        $sheet->setTitle($judul);
+        $sheet->setShowGridlines(false);
+        $jumlahHari = $awalBulan->daysInMonth;
+        $kolomAkhir = Coordinate::stringFromColumnIndex(2 + $jumlahHari * 2);
+        $barisAwal = 7;
+        $barisAkhir = max($barisAwal, $barisAwal + $pegawaiList->count() - 1);
+
+        // Judul resmi dan tahun otomatis mengikuti bulan yang diekspor.
+        $sheet->mergeCells('A1:O1');
+        $sheet->setCellValue('A1', 'JADWAL KEGIATAN  UPTD PUSKESMAS SUKOHARJO 2');
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(16)->getColor()->setRGB('123B64');
+        $sheet->getRowDimension(1)->setRowHeight(28);
+
+        $sheet->mergeCells('A2:O2');
+        $sheet->setCellValue('A2', 'TAHUN ' . $awalBulan->year);
+        $sheet->getStyle('A2')->getFont()->setBold(true)->setSize(14)->getColor()->setRGB('123B64');
+        $sheet->getRowDimension(2)->setRowHeight(23);
+
+        // Pertahankan penanda bulan supaya tiap sheet dan hasil cetak jelas.
+        $sheet->mergeCells('A3:B3');
+        $sheet->setCellValue('A3', strtoupper($namaBulan[$awalBulan->month]));
+        $sheet->getStyle('A3')->getFont()->setBold(true)->setSize(11)->getColor()->setRGB('123B64');
+        $sheet->getRowDimension(3)->setRowHeight(23);
+        $sheet->getStyle('A1:' . $kolomAkhir . $barisAkhir)->getAlignment()->setVertical(Alignment::VERTICAL_CENTER);
+
+        // Tiga baris header: nama hari, tanggal, lalu Pagi dan Siang.
+        $sheet->mergeCells('A4:A6');
+        $sheet->mergeCells('B4:B6');
+        $sheet->setCellValue('A4', 'No.');
+        $sheet->setCellValue('B4', 'Nama Pegawai');
+        $sheet->getStyle('A4:' . $kolomAkhir . '6')->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['rgb' => '123B64']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'E9F0F6']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
+        ]);
+        $sheet->getRowDimension(4)->setRowHeight(23);
+        $sheet->getRowDimension(5)->setRowHeight(28);
+        $sheet->getRowDimension(6)->setRowHeight(21);
+        $sheet->getColumnDimension('A')->setWidth(6);
+        $lebarNama = 35;
+        foreach ($pegawaiList as $pegawai) {
+            $lebarNama = max($lebarNama, mb_strlen($pegawai->nama) + 5);
+        }
+        $sheet->getColumnDimension('B')->setWidth($lebarNama);
+        $sheet->getStyle('A7:' . $kolomAkhir . $barisAkhir)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('FFFFFF');
+        $sheet->getStyle('B7:B' . $barisAkhir)->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['rgb' => '123B64']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'F8FAFC']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_LEFT, 'indent' => 1],
+        ]);
+
+        $barisPegawai = [];
+        foreach ($pegawaiList->values() as $index => $pegawai) {
+            $baris = $barisAwal + $index;
+            $barisPegawai[$pegawai->id] = $baris;
+            $sheet->setCellValue('A' . $baris, $index + 1);
+            $sheet->setCellValueExplicit('B' . $baris, $pegawai->nama, DataType::TYPE_STRING);
+            $sheet->getRowDimension($baris)->setRowHeight(24);
+        }
+        $sheet->getStyle('A7:A' . $barisAkhir)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        for ($hari = 1; $hari <= $jumlahHari; $hari++) {
+            $tanggal = $awalBulan->copy()->day($hari);
+            $key = $tanggal->toDateString();
+            $libur = $tanggalMerah[$key] ?? ($tanggal->dayOfWeek === 0 ? 'Minggu' : null);
+            $pagi = Coordinate::stringFromColumnIndex($hari * 2 + 1);
+            $siang = Coordinate::stringFromColumnIndex($hari * 2 + 2);
+            $sheet->getColumnDimension($pagi)->setWidth(6.5);
+            $sheet->getColumnDimension($siang)->setWidth(6.5);
+            $sheet->mergeCells($pagi . '4:' . $siang . '4');
+            $sheet->mergeCells($pagi . '5:' . $siang . '5');
+            $sheet->setCellValue($pagi . '4', $namaHari[$tanggal->dayOfWeek]);
+            $sheet->setCellValue($pagi . '5', $libur ? $hari . "\n" . $libur : $hari);
+            $sheet->getStyle($pagi . '5')->getAlignment()->setWrapText(true);
+            $sheet->setCellValue($pagi . '6', 'Pagi');
+            $sheet->setCellValue($siang . '6', 'Siang');
+
+            if ($libur !== null) {
+                $sheet->getStyle($pagi . '4:' . $siang . '5')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('DC2626');
+                $sheet->getStyle($pagi . '6:' . $siang . $barisAkhir)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('EF4444');
+                $sheet->getStyle($pagi . '4:' . $siang . '6')->getFont()->getColor()->setRGB('FFFFFF');
+                if (mb_strlen($libur) > 10) {
+                    $sheet->getStyle($pagi . '5')->getFont()->setSize(9);
+                    $tinggi = 15 + 12 * (int) ceil(mb_strlen($libur) / 15);
+                    $sheet->getRowDimension(5)->setRowHeight(max($sheet->getRowDimension(5)->getRowHeight(), $tinggi));
+                }
+            }
+
+            // Jadwal aktif selalu hijau, termasuk jika terjadi pada hari libur.
+            foreach (['Pagi' => $pagi, 'Siang' => $siang] as $shift => $kolom) {
+                foreach ($jadwal[$key][$shift] ?? [] as $pegawaiId => $kegiatanList) {
+                    if (!isset($barisPegawai[$pegawaiId])) {
+                        continue;
+                    }
+                    $sel = $kolom . $barisPegawai[$pegawaiId];
+                    $sheet->getStyle($sel)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('22C55E');
+
+                    // Sel tetap kosong seperti kalender. Rincian disimpan
+                    // sebagai catatan Excel agar bisa dilihat saat dibutuhkan.
+                    $rincian = [];
+                    foreach ($kegiatanList as $kegiatan) {
+                        $rincian[] = $kegiatan->nama_kegiatan
+                            . ($kegiatan->jam ? "\nJam: " . substr((string) $kegiatan->jam, 0, 5) : '')
+                            . ($kegiatan->lokasi ? "\nLokasi: " . $kegiatan->lokasi : '')
+                            . ($kegiatan->keterangan ? "\nNomor surat: " . $kegiatan->keterangan : '');
+                    }
+                    $catatan = $sheet->getComment($sel);
+                    $catatan->setAuthor('SI-JOKO 2')->setWidth('300pt')->setHeight('160pt');
+                    $catatan->getText()->createText(implode("\n\n", $rincian));
+                }
+            }
+        }
+
+        if ($pegawaiList->isEmpty()) {
+            $sheet->mergeCells('A7:' . $kolomAkhir . '7');
+            $sheet->setCellValue('A7', 'Belum ada data pegawai.');
+        }
+        $sheet->getStyle('A4:' . $kolomAkhir . $barisAkhir)->getBorders()->getAllBorders()
+            ->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('E0E6ED');
+        // Letakkan keterangan warna di bawah baris pegawai terakhir.
+        $barisLegenda = $barisAkhir + 2;
+        $sheet->getRowDimension($barisAkhir + 1)->setRowHeight(10);
+        $sheet->getRowDimension($barisLegenda)->setRowHeight(20);
+        $sheet->mergeCells('B' . $barisLegenda . ':F' . $barisLegenda);
+        $sheet->setCellValue('B' . $barisLegenda, 'Hari Minggu / libur / cuti bersama');
+        $sheet->mergeCells('H' . $barisLegenda . ':L' . $barisLegenda);
+        $sheet->setCellValue('H' . $barisLegenda, 'Tidak ada dinas luar');
+        $sheet->mergeCells('N' . $barisLegenda . ':U' . $barisLegenda);
+        $sheet->setCellValue('N' . $barisLegenda, 'Ada dinas luar / kegiatan luar');
+        foreach (['A' => 'EF4444', 'G' => 'FFFFFF', 'M' => '22C55E'] as $kolom => $warna) {
+            $sel = $kolom . $barisLegenda;
+            $sheet->getStyle($sel)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($warna);
+            $sheet->getStyle($sel)->getBorders()->getOutline()->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('D1D5DB');
+        }
+        $sheet->getStyle('A' . $barisLegenda . ':U' . $barisLegenda)->getFont()->setSize(10);
+        $sheet->getStyle('A' . $barisLegenda . ':U' . $barisLegenda)->getAlignment()->setVertical(Alignment::VERTICAL_CENTER);
+
+        $sheet->freezePane('C7');
+        $sheet->setSelectedCell('C7');
+        $sheet->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE);
+        $sheet->getPageSetup()->setPrintArea('A1:' . $kolomAkhir . $barisLegenda);
+        $sheet->getPageSetup()->setRowsToRepeatAtTopByStartAndEnd(4, 6);
     }
 
     // ==========================================
@@ -124,6 +521,11 @@ public function create(Request $request)
 
     public function store(Request $request)
     {
+        // Aksi pengaturan saja: tidak membuat jadwal atau nomor surat baru.
+        if ($request->input('aksi') === 'tetapkan_dasar') {
+            return $this->tetapkanDasarSurat($request);
+        }
+
         $data = $request->validate([
             'nama_kegiatan' => 'required|string|max:255',
             'jenis_keperluan' => 'required|in:surat_tugas,perjalanan_dinas,hasil_pyd,laporan_hasil,kegiatan',
@@ -193,9 +595,9 @@ public function create(Request $request)
      * Nomor surat diambil dari field keterangan; pegawai, tanggal, jam, dan
      * lokasi tetap dibaca dari relasi/data kegiatan saat surat ditampilkan.
      */
-    public static function dasarSuratDefault(): array
+    private static function dasarSuratAwal(): array
     {
-        // B dan C sementara tetap memakai dasar lama, sampai admin mengisi teks baru.
+        // Teks cadangan untuk surat lama yang belum memiliki data dasar.
         return [
             'A' => 'Peraturan Menteri Keuangan Nomor 119 Tahun 2023 tanggal 10 November 2023 tentang Perubahan atas Peraturan Menteri Keuangan Nomor 113/PMK.05/2012 tentang Perjalanan Dinas Dalam Negeri Bagi Pejabat Negara, Pegawai Negeri, dan Pegawai Tidak Tetap.',
             'B' => 'Peraturan Daerah Kabupaten Wonosobo Nomor 12 Tahun 2025 tanggal 30 Desember 2025 tentang Anggaran Pendapatan dan Belanja Daerah Kabupaten Wonosobo Tahun 2026.',
@@ -203,30 +605,131 @@ public function create(Request $request)
         ];
     }
 
-    public static function pecahDasarSurat(?string $dasar): array
+    private static function lokasiDasarTetap(): string
     {
-        $poin = self::dasarSuratDefault();
+        // File privat aplikasi, bukan cache dan bukan bagian dari data jadwal.
+        return storage_path('app/private/pengaturan/dasar-surat.json');
+    }
 
-        if (blank($dasar)) {
+    private static function poinDasarLengkap(array $poin): bool
+    {
+        foreach (['A', 'B', 'C'] as $huruf) {
+            if (!isset($poin[$huruf]) || !is_string($poin[$huruf])
+                || trim($poin[$huruf]) === '' || mb_strlen(trim($poin[$huruf])) > 500) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static function simpanDasarTetap(array $poin): void
+    {
+        if (!self::poinDasarLengkap($poin)) {
+            throw new \InvalidArgumentException('Dasar A, B, dan C harus terisi.');
+        }
+        $poin = [
+            'A' => trim($poin['A']),
+            'B' => trim($poin['B']),
+            'C' => trim($poin['C']),
+        ];
+        $path = self::lokasiDasarTetap();
+        File::ensureDirectoryExists(dirname($path));
+        File::replace($path, json_encode($poin, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+    }
+
+    public static function dasarSuratDefault(): array
+    {
+        $path = self::lokasiDasarTetap();
+        if (File::exists($path)) {
+            $poin = json_decode(File::get($path), true, 512, JSON_THROW_ON_ERROR);
+            if (!is_array($poin) || !self::poinDasarLengkap($poin)) {
+                throw new \RuntimeException('Pengaturan Dasar Surat tidak lengkap.');
+            }
             return $poin;
         }
 
-        // Data lama berisi A-D; ambil A-C saja. Baris lanjutan tetap dipertahankan.
+        // Instalasi pertama: ambil dasar lengkap paling baru yang sudah
+        // tersimpan, agar perubahan sebelumnya tidak kembali ke teks lama.
+        $poin = self::dasarSuratAwal();
+        if (Schema::hasTable('surat_tugas_details')) {
+            $riwayat = DB::table('surat_tugas_details')
+                ->whereNotNull('dasar_surat')
+                ->orderByDesc('updated_at')
+                ->orderByDesc('kegiatan_id')
+                ->select('dasar_surat')->cursor();
+            foreach ($riwayat as $detail) {
+                $calon = self::ambilPoinDasar($detail->dasar_surat);
+                if (self::poinDasarLengkap($calon)) {
+                    $poin = $calon;
+                    break;
+                }
+            }
+            unset($riwayat);
+        }
+        // Inisialisasi sekali. Setelah itu hanya tombol Tetapkan yang
+        // mengubah nilai bawaan; penghapusan/edit jadwal tidak mengubahnya.
+        if (!File::exists($path)) {
+            self::simpanDasarTetap($poin);
+        } else {
+            return self::dasarSuratDefault();
+        }
+        return $poin;
+    }
+
+    private static function ambilPoinDasar(?string $dasar): array
+    {
+        $poin = [];
+        if (blank($dasar)) {
+            return $poin;
+        }
+        // Data lama berisi A-D; ambil A-C saja dan pertahankan baris lanjutan.
         $bagian = preg_split('/(?:^|\R)[ \t]*([A-D])[.)][ \t]*/u', trim($dasar), -1, PREG_SPLIT_DELIM_CAPTURE);
         if (count($bagian) > 1) {
             for ($i = 1; $i + 1 < count($bagian); $i += 2) {
                 $huruf = $bagian[$i];
                 $isi = trim($bagian[$i + 1]);
-                if (isset($poin[$huruf]) && $isi !== '') {
+                if (in_array($huruf, ['A', 'B', 'C'], true) && $isi !== '') {
                     $poin[$huruf] = $isi;
                 }
             }
         } else {
-            // Pertahankan teks dasar lama yang tidak menggunakan penanda A., B., C.
             $poin['A'] = trim($dasar);
         }
-
         return $poin;
+    }
+
+    public static function pecahDasarSurat(?string $dasar): array
+    {
+        // PDF dan form edit surat lama menggunakan isi surat itu sendiri.
+        // Mengganti dasar bawaan tidak mengubah surat historis.
+        return array_replace(self::dasarSuratAwal(), self::ambilPoinDasar($dasar));
+    }
+
+    private function tetapkanDasarSurat(Request $request)
+    {
+        abort_unless(auth('admin')->user()?->role === 'admin', 403);
+        $data = $request->validate([
+            'dasar_a' => 'required|string|max:500',
+            'dasar_b' => 'required|string|max:500',
+            'dasar_c' => 'required|string|max:500',
+        ]);
+        try {
+            self::simpanDasarTetap([
+                'A' => $data['dasar_a'],
+                'B' => $data['dasar_b'],
+                'C' => $data['dasar_c'],
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json([
+                'success' => false,
+                'message' => 'Dasar belum ditetapkan. Periksa izin penyimpanan aplikasi.',
+            ], 500);
+        }
+        return response()->json([
+            'success' => true,
+            'message' => 'Dasar A, B, dan C berhasil ditetapkan untuk jadwal berikutnya.',
+        ]);
     }
 
     private function validasiDetailDokumen(Request $request): array
@@ -244,9 +747,17 @@ public function create(Request $request)
             'alat_angkut_lainnya' => 'required_if:alat_angkut_pilihan,Lainnya|nullable|string|max:100',
             'tanggal_kembali' => 'nullable|date_format:Y-m-d|after_or_equal:tanggal',
             'hasil_perjalanan' => 'nullable|string|max:1500',
+            'detail_spd_form' => 'nullable|in:1',
+            'spd_jam_kembali' => 'nullable|date_format:H:i',
+            'spd_nama_pengikut' => 'nullable|string|max:100',
+            'spd_tanggal_lahir' => 'nullable|date_format:Y-m-d',
+            'spd_keterangan_pengikut' => 'nullable|string|max:120',
+            'spd_instansi' => 'nullable|string|max:120',
+            'spd_akun' => 'nullable|string|max:100',
+            'spd_keterangan_lain' => 'nullable|string|max:255',
         ]);
 
-        return [
+        $dataDokumen = [
             'dasar_surat' => implode("\n", [
                 'A. ' . trim($detail['dasar_a']),
                 'B. ' . trim($detail['dasar_b']),
@@ -259,6 +770,28 @@ public function create(Request $request)
             'tanggal_kembali' => $detail['tanggal_kembali'] ?? null,
             'hasil_perjalanan' => $detail['hasil_perjalanan'] ?? null,
         ];
+
+        // Isian opsional SPD disimpan bersama detail surat yang sudah ada.
+        // Form lama yang belum memiliki field ini tidak menghapus data SPD.
+        if ($request->boolean('detail_spd_form')) {
+            if (!Schema::hasColumn('surat_tugas_details', 'detail_spd')) {
+                throw ValidationException::withMessages([
+                    'detail_spd_form' => 'Kolom detail SPD belum tersedia. Jalankan php artisan migrate terlebih dahulu.',
+                ]);
+            }
+
+            $dataDokumen['detail_spd'] = json_encode([
+                'jam_kembali' => $detail['spd_jam_kembali'] ?? null,
+                'nama_pengikut' => $detail['spd_nama_pengikut'] ?? null,
+                'tanggal_lahir' => $detail['spd_tanggal_lahir'] ?? null,
+                'keterangan_pengikut' => $detail['spd_keterangan_pengikut'] ?? null,
+                'instansi' => $detail['spd_instansi'] ?? null,
+                'akun' => $detail['spd_akun'] ?? null,
+                'keterangan_lain' => $detail['spd_keterangan_lain'] ?? null,
+            ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        }
+
+        return $dataDokumen;
     }
 
     private function simpanDetailSuratOtomatis(Kegiatan $kegiatan, array $detailDokumen = []): void
@@ -273,7 +806,12 @@ public function create(Request $request)
             ->first();
 
         $dasar = [];
-        foreach (self::pecahDasarSurat($detailLama->dasar_surat ?? null) as $huruf => $isi) {
+        $poinDasar = filled($detailDokumen['dasar_surat'] ?? null)
+            ? self::pecahDasarSurat($detailDokumen['dasar_surat'])
+            : ($detailLama
+                ? self::pecahDasarSurat($detailLama->dasar_surat ?? null)
+                : self::dasarSuratDefault());
+        foreach ($poinDasar as $huruf => $isi) {
             $dasar[] = $huruf . '. ' . $isi;
         }
 

@@ -37,6 +37,100 @@
     .btn-spreadsheet-surat:hover { background: #11532d; }
     .btn-spreadsheet-surat:focus-visible { outline: 2px solid #176437; outline-offset: 3px; }
 
+
+    .dokumen-header-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .dokumen-unduh-massal { position: relative; }
+    .dokumen-unduh-massal summary {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 13px;
+        min-height: 40px;
+        background: #1e5b91;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+        border-radius: 7px;
+        cursor: pointer;
+        list-style: none;
+        white-space: nowrap;
+    }
+    .dokumen-unduh-massal summary::-webkit-details-marker { display: none; }
+    .dokumen-unduh-massal summary::marker { content: ''; }
+    .dokumen-unduh-massal summary:hover,
+    .dokumen-unduh-massal[open] summary { background: #123b64; }
+    .dokumen-unduh-massal summary:focus-visible { outline: 2px solid #75a9d8; outline-offset: 2px; }
+
+    .dokumen-unduh-panel {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        z-index: 40;
+        box-sizing: border-box;
+        width: min(320px, calc(100vw - 36px));
+        padding: 16px;
+        background: #fff;
+        border: 1px solid #dce5ed;
+        border-radius: 9px;
+        box-shadow: 0 8px 24px rgba(18, 59, 100, .15);
+        text-align: left;
+    }
+    .dokumen-unduh-panel label {
+        display: block;
+        color: #123b64;
+        margin: 0 0 6px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    .dokumen-unduh-panel select,
+    .dokumen-unduh-panel input:not([type="hidden"]) {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        min-height: 38px;
+        font: inherit;
+        font-size: 13px;
+        color: #263445;
+        padding: 8px 10px;
+        margin: 0 0 13px;
+        background: #fff;
+        border: 1px solid #d5dce5;
+        border-radius: 6px;
+    }
+    .dokumen-unduh-panel select:focus,
+    .dokumen-unduh-panel input:focus { outline: 2px solid #c6ddf3; border-color: #1e5b91; }
+    .dokumen-unduh-panel .dokumen-unduh-hint {
+        font-size: 11.5px;
+        color: #64748b;
+        line-height: 1.45;
+        margin: 0 0 12px;
+    }
+    .dokumen-unduh-panel button {
+        width: 100%;
+        border: 0;
+        padding: 10px 12px;
+        color: #fff;
+        background: #176437;
+        font-size: 13px;
+        font-weight: 600;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    .dokumen-unduh-panel button:hover { background: #11532d; }
+    @media (max-width: 550px) {
+        .dokumen-header-actions { width: 100%; justify-content: flex-start; align-items: flex-start; flex-direction: column; }
+        .dokumen-unduh-massal[open] { width: 100%; }
+        .dokumen-unduh-panel { position: static; width: min(320px, 100%); margin-top: 8px; }
+    }
+
     /* Dropdown terkontrol supaya warna hover seragam, tidak bergantung pada sistem operasi. */
     .filter-jenis-dokumen {
         position: relative;
@@ -128,6 +222,7 @@
 
     <div class="dokumen-heading">
         <h2>📁 Dokumen Digital</h2>
+        <div class="dokumen-header-actions">
         <a class="btn-spreadsheet-surat"
            href="https://docs.google.com/spreadsheets/d/1BiJPUvGIa-HB3kZfo5w0F04tYesbak3I/edit?usp=sharing&amp;ouid=116963095063936991712&amp;rtpof=true&amp;sd=true"
            target="_blank" rel="noopener noreferrer"
@@ -140,6 +235,47 @@
             </svg>
             Lihat Spreadsheet Surat Keluar
         </a>
+
+        <details class="dokumen-unduh-massal" id="menuUnduhMassal"
+                 @if($errors->hasAny(['unduh_massal', 'jenis_unduh', 'tanggal_unduh', 'pegawai_unduh'])) open @endif>
+            <summary>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                     stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+                </svg>
+                Unduh Dokumen <span aria-hidden="true">⌄</span>
+            </summary>
+
+            <form class="dokumen-unduh-panel" method="GET" action="{{ route('admin.dokumen-digital') }}">
+                <input type="hidden" name="unduh_massal" value="1">
+
+                <label for="jenisUnduh">Jenis dokumen</label>
+                <select name="jenis_unduh" id="jenisUnduh" required>
+                    <option value="semua" @selected(old('jenis_unduh', 'semua') === 'semua')>Unduh Semua</option>
+                    <option value="sppd" @selected(old('jenis_unduh') === 'sppd')>Unduh Semua SPPD</option>
+                    <option value="surat_tugas" @selected(old('jenis_unduh') === 'surat_tugas')>Unduh Surat Tugas</option>
+                    <option value="pyd" @selected(old('jenis_unduh') === 'pyd')>Unduh Surat Hasil</option>
+                </select>
+
+                <label for="tanggalUnduh">Tanggal pelaksanaan (opsional)</label>
+                <input type="date" name="tanggal_unduh" id="tanggalUnduh" value="{{ old('tanggal_unduh') }}">
+
+                <label for="pegawaiUnduh">Nama pegawai (opsional)</label>
+                <select name="pegawai_unduh" id="pegawaiUnduh">
+                    <option value="">Semua Pegawai</option>
+                    @foreach($pegawaiUnduh as $orang)
+                        <option value="{{ $orang->id }}" @selected((string) old('pegawai_unduh') === (string) $orang->id)>
+                            {{ $orang->nama }}
+                        </option>
+                    @endforeach
+                </select>
+
+                <p class="dokumen-unduh-hint">Kosongkan filter untuk semua tanggal dan pegawai. Dokumen diunduh sebagai ZIP berisi PDF.</p>
+                <button type="submit">Unduh ZIP</button>
+            </form>
+        </details>
+        </div>
     </div>
 
     <p>Penyimpanan dan pencarian dokumen perjalanan dinas pegawai.</p>
@@ -174,8 +310,8 @@
 
 
     {{-- PENCARIAN DAN FILTER --}}
-    <form method="GET"
-          action="{{ route('admin.dokumentasi-kegiatan') }}"
+    <form id="formCariDokumen" method="GET"
+          action="{{ route('admin.dokumen-digital') }}"
           style="
               display:flex;
               gap:10px;
@@ -184,8 +320,11 @@
           ">
 
         <input
-            type="text"
+            type="search"
+            id="cariDokumen"
             name="cari"
+            aria-label="Cari nama pegawai"
+            autocomplete="off"
             value="{{ $cari }}"
             placeholder="Cari nama pegawai..."
             style="
@@ -202,7 +341,6 @@
             <select
                 name="jenis"
                 aria-label="Jenis dokumen"
-                onchange="this.form.submit()"
                 style="
                     padding:10px 13px;
                     border:1px solid #d5dce5;
@@ -235,6 +373,7 @@
             </select>
         </div>
 
+        <noscript>
         <button
             type="submit"
             style="
@@ -248,9 +387,12 @@
         >
             Cari
         </button>
+        </noscript>
 
     </form>
 
+    <p id="pesanCariDokumen" role="status" aria-live="polite" hidden
+       style="margin:-10px 0 15px; color:#9f1239; font-size:13px;"></p>
 
     {{-- TABEL DOKUMEN --}}
     <div class="table-wrap">
@@ -267,7 +409,7 @@
                 </tr>
             </thead>
 
-            <tbody>
+            <tbody id="barisDokumen">
 
                 @forelse($items as $item)
 
@@ -396,60 +538,7 @@
                             </button>
 
 
-                            {{-- TOMBOL HAPUS --}}
-                            <form
-                                method="POST"
-                                action="{{ route(
-                                    'admin.dokumen-digital.destroy',
-                                    $item->kegiatan->id
-                                ) }}"
-                                style="display:inline-block;"
-                                onsubmit="return confirm(
-                                    'Yakin ingin menghapus jadwal ini?\n\nSeluruh relasi pegawai dan dokumen Surat Tugas terkait juga akan dihapus. Tindakan ini tidak dapat dibatalkan.'
-                                );"
-                            >
 
-                                @csrf
-                                @method('DELETE')
-
-                                <button
-                                    type="submit"
-                                    title="Hapus Jadwal dan Dokumen"
-                                    style="
-                                        display:inline-flex;
-                                        align-items:center;
-                                        justify-content:center;
-                                        width:34px;
-                                        height:34px;
-                                        border-radius:6px;
-                                        background:#fee2e2;
-                                        color:#dc2626;
-                                        border:1px solid #fca5a5;
-                                        cursor:pointer;
-                                    "
-                                >
-
-                                    <svg
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        width="18"
-                                        height="18"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        stroke-width="2"
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                    >
-                                        <polyline points="3 6 5 6 21 6"/>
-                                        <path d="M19 6l-1 14H6L5 6"/>
-                                        <path d="M10 11v6"/>
-                                        <path d="M14 11v6"/>
-                                        <path d="M9 6V4h6v2"/>
-                                    </svg>
-
-                                </button>
-
-                            </form>
 
                         </td>
 
@@ -462,7 +551,7 @@
                             colspan="5"
                             style="text-align:center; padding:25px;"
                         >
-                            Belum ada dokumen digital.
+                            {{ ($cari !== '' || ($jenisTerpilih !== '' && $jenisTerpilih !== 'semua')) ? 'Tidak ada dokumen yang sesuai dengan pencarian.' : 'Belum ada dokumen digital.' }}
                         </td>
                     </tr>
 
@@ -781,6 +870,102 @@
         sinkronkan();
         wrapper.append(trigger, list);
         select.hidden = true;
+    })();
+</script>
+
+<script>
+    // Pencarian langsung tanpa reload halaman; query tetap diproses oleh Laravel.
+    (function () {
+        const form = document.getElementById('formCariDokumen');
+        const input = document.getElementById('cariDokumen');
+        const jenis = form && form.querySelector('select[name="jenis"]');
+        const rows = document.getElementById('barisDokumen');
+        const pesan = document.getElementById('pesanCariDokumen');
+        if (!form || !input || !jenis || !rows || !pesan) return;
+
+        let timer;
+        let controller;
+        let versi = 0;
+
+        function jadwalkan(jeda) {
+            clearTimeout(timer);
+            if (controller) controller.abort();
+            const versiSaatIni = ++versi;
+            pesan.hidden = true;
+            rows.setAttribute('aria-busy', 'true');
+            timer = setTimeout(() => cariDokumen(versiSaatIni), jeda);
+        }
+
+        async function cariDokumen(versiSaatIni) {
+            const request = new AbortController();
+            controller = request;
+
+            const url = new URL(form.action, window.location.href);
+            const data = new URLSearchParams(new FormData(form));
+            data.set('cari', input.value.trim());
+            if (!data.get('cari')) data.delete('cari');
+            if (data.get('jenis') === 'semua') data.delete('jenis');
+            url.search = data.toString();
+
+            try {
+                const response = await fetch(url, {
+                    signal: request.signal,
+                    headers: { 'Accept': 'text/html' },
+                    credentials: 'same-origin',
+                    cache: 'no-store'
+                });
+                if (!response.ok) throw new Error('Pencarian gagal.');
+
+                const html = await response.text();
+                const hasil = new DOMParser().parseFromString(html, 'text/html');
+                const barisBaru = hasil.getElementById('barisDokumen');
+                if (!barisBaru) throw new Error('Tabel tidak ditemukan.');
+
+                // Jangan tampilkan respons lama jika pengguna sudah mengetik lagi.
+                if (versiSaatIni !== versi) return;
+
+                rows.replaceChildren(...Array.from(barisBaru.children, function (row) {
+                    return document.importNode(row, true);
+                }));
+                const lokasi = new URL(window.location.href);
+                lokasi.search = data.toString();
+                window.history.replaceState(window.history.state, '', lokasi);
+            } catch (error) {
+                if (error.name === 'AbortError' || versiSaatIni !== versi) return;
+                pesan.textContent = 'Pencarian belum berhasil. Coba ketik kembali atau muat ulang halaman.';
+                pesan.hidden = false;
+            } finally {
+                if (versiSaatIni === versi) {
+                    rows.removeAttribute('aria-busy');
+                    controller = null;
+                }
+            }
+        }
+
+        input.addEventListener('input', () => jadwalkan(200));
+        jenis.addEventListener('change', () => jadwalkan(0));
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            jadwalkan(0);
+        });
+    })();
+</script>
+
+<script>
+    (function () {
+        const menu = document.getElementById('menuUnduhMassal');
+        if (!menu) return;
+        document.addEventListener('pointerdown', function (event) {
+            if (menu.open && !menu.contains(event.target)) menu.open = false;
+        });
+        menu.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && menu.open) {
+                event.preventDefault();
+                event.stopPropagation();
+                menu.open = false;
+                menu.querySelector('summary').focus();
+            }
+        });
     })();
 </script>
 

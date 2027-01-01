@@ -10,6 +10,8 @@
         ? $alatAngkutLama : ($alatAngkutLama !== '' ? 'Lainnya' : '');
     $pilihanAngkut = old('alat_angkut_pilihan', $pilihanAngkut);
     $angkutLainnya = old('alat_angkut_lainnya', in_array($alatAngkutLama, ['Kendaraan Dinas', 'Kendaraan Pribadi'], true) ? '' : $alatAngkutLama);
+    $detailSpd = json_decode((string) ($detailSurat->detail_spd ?? ''), true);
+    $detailSpd = is_array($detailSpd) ? $detailSpd : [];
     $pegawaiDipilih = array_map('strval', (array) old(
         'pegawai_ids',
         session()->hasOldInput() ? [] : $pegawaiDefault
@@ -69,6 +71,45 @@
     }
 
     .dasar-input { resize: vertical; min-height: 90px; }
+
+    .dasar-label-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 6px;
+    }
+    .dasar-label-row label { margin: 0; }
+    .btn-tetapkan-dasar {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 11px;
+        border: 1px solid #a9d9bb;
+        background: #eaf7ef;
+        color: #166534;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .btn-tetapkan-dasar:hover { background: #d9f2e3; }
+    .btn-tetapkan-dasar:disabled { opacity: .6; cursor: wait; }
+    .status-dasar { font-size: 12px; color: #166534; margin: 3px 0 8px; }
+    .status-dasar[data-error="true"] { color: #b91c1c; }
+    .status-dasar:empty { display: none; }
+
+
+    .spd-subjudul {
+        grid-column: 1 / -1;
+        color: #1e5b91;
+        font-weight: 700;
+        font-size: 14px;
+        border-bottom: 1px solid #d5dce5;
+        padding-bottom: 8px;
+        margin: 0;
+    }
 
     .form-group.full {
         grid-column: 1 / -1;
@@ -260,7 +301,6 @@
 
             @if($isEdit)
                 @method('PUT')
-                <input type="hidden" name="kembali_ke_kalender" value="1">
             @endif
 
             @if($errors->any())
@@ -328,7 +368,23 @@
 
                 @foreach(['A', 'B', 'C'] as $poin)
                     <div class="form-group full">
-                        <label for="dasar_{{ strtolower($poin) }}">Dasar {{ $poin }} *</label>
+                        @if($poin === 'A')
+                            <div class="dasar-label-row">
+                                <label for="dasar_a">Dasar A *</label>
+                                <button type="button" id="tetapkanDasar" class="btn-tetapkan-dasar"
+                                        title="Tetapkan isi Dasar A, B, dan C sebagai bawaan jadwal baru"
+                                        aria-label="Tetapkan Dasar A, B, dan C">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M16 9V4h1a1 1 0 0 0 0-2H7a1 1 0 0 0 0 2h1v5a4 4 0 0 1-4 4v2h16v-2a4 4 0 0 1-4-4Z"/>
+                                        <path d="M12 15v7"/>
+                                    </svg>
+                                    Tetapkan
+                                </button>
+                            </div>
+                            <div id="statusDasar" class="status-dasar" role="status" aria-live="polite"></div>
+                        @else
+                            <label for="dasar_{{ strtolower($poin) }}">Dasar {{ $poin }} *</label>
+                        @endif
                         <textarea id="dasar_{{ strtolower($poin) }}" name="dasar_{{ strtolower($poin) }}" class="form-control dasar-input" rows="3" maxlength="500" required>{{ old('dasar_' . strtolower($poin), $dasarSurat[$poin] ?? '') }}</textarea>
                         @error('dasar_' . strtolower($poin)) <div class="error-text">{{ $message }}</div> @enderror
                     </div>
@@ -660,6 +716,8 @@
             <fieldset class="bagian-surat">
                 <legend>SPD</legend>
                 <p class="surat-note">Nama, NIP, pangkat, jabatan, lokasi dan tanggal pelaksanaan mengikuti Surat Tugas.</p>
+                <input type="hidden" name="detail_spd_form" value="1">
+                @error('detail_spd_form') <div class="error-text">{{ $message }}</div> @enderror
                 <div class="form-grid">
                     <div class="form-group full">
                         <label for="alatAngkut">Alat Angkut yang Dipergunakan *</label>
@@ -678,12 +736,61 @@
                             @error('alat_angkut_lainnya') <div class="error-text">{{ $message }}</div> @enderror
                         </div>
                     </div>
-                    <div class="form-group full">
-                        <label for="tanggal_kembali">Tanggal Kembali (opsional)</label>
+                    <div class="form-group">
+                        <label for="tanggal_kembali">Tanggal Harus Kembali / Tiba di Tempat Baru (opsional)</label>
                         <input type="date" name="tanggal_kembali" id="tanggal_kembali" class="form-control"
                                value="{{ old('tanggal_kembali', isset($detailSurat->tanggal_kembali) ? substr((string) $detailSurat->tanggal_kembali, 0, 10) : '') }}">
-                        <small class="form-help">Jika belum diisi, SPD menggunakan rencana perjalanan 1 hari. Tanggal kembali juga dipakai pada laporan hasil bila diisi.</small>
+                        <small class="form-help">Jika kosong, SPD memakai tanggal pelaksanaan dan lama perjalanan 1 hari.</small>
                         @error('tanggal_kembali') <div class="error-text">{{ $message }}</div> @enderror
+                    </div>
+                    <div class="form-group">
+                        <label for="spd_jam_kembali">Jam Kembali (opsional)</label>
+                        <input type="time" name="spd_jam_kembali" id="spd_jam_kembali" class="form-control"
+                               value="{{ old('spd_jam_kembali', $detailSpd['jam_kembali'] ?? '') }}">
+                        @error('spd_jam_kembali') <div class="error-text">{{ $message }}</div> @enderror
+                    </div>
+
+                    <h3 class="spd-subjudul">8. Pengikut (opsional)</h3>
+                    <div class="form-group">
+                        <label for="spd_nama_pengikut">Nama Pengikut</label>
+                        <input type="text" id="spd_nama_pengikut" name="spd_nama_pengikut" class="form-control" maxlength="100"
+                               value="{{ old('spd_nama_pengikut', $detailSpd['nama_pengikut'] ?? '') }}" placeholder="Nama pengikut">
+                        @error('spd_nama_pengikut') <div class="error-text">{{ $message }}</div> @enderror
+                    </div>
+                    <div class="form-group">
+                        <label for="spd_tanggal_lahir">Tanggal Lahir</label>
+                        <input type="date" id="spd_tanggal_lahir" name="spd_tanggal_lahir" class="form-control"
+                               value="{{ old('spd_tanggal_lahir', $detailSpd['tanggal_lahir'] ?? '') }}">
+                        @error('spd_tanggal_lahir') <div class="error-text">{{ $message }}</div> @enderror
+                    </div>
+                    <div class="form-group full">
+                        <label for="spd_keterangan_pengikut">Keterangan Pengikut</label>
+                        <input type="text" id="spd_keterangan_pengikut" name="spd_keterangan_pengikut" class="form-control" maxlength="120"
+                               value="{{ old('spd_keterangan_pengikut', $detailSpd['keterangan_pengikut'] ?? '') }}" placeholder="Keterangan pengikut (jika ada)">
+                        @error('spd_keterangan_pengikut') <div class="error-text">{{ $message }}</div> @enderror
+                    </div>
+
+                    <h3 class="spd-subjudul">9. Pembebanan Anggaran (opsional)</h3>
+                    <div class="form-group">
+                        <label for="spd_instansi">Instansi</label>
+                        <input type="text" id="spd_instansi" name="spd_instansi" class="form-control" maxlength="120"
+                               value="{{ old('spd_instansi', $detailSpd['instansi'] ?? 'Dinas Kesehatan Kab. Wonosobo') }}" placeholder="Dinas Kesehatan Kab. Wonosobo">
+                        <small class="form-help">Jika kosong, tetap menggunakan Dinas Kesehatan Kab. Wonosobo.</small>
+                        @error('spd_instansi') <div class="error-text">{{ $message }}</div> @enderror
+                    </div>
+                    <div class="form-group">
+                        <label for="spd_akun">Akun</label>
+                        <input type="text" id="spd_akun" name="spd_akun" class="form-control" maxlength="100"
+                               value="{{ old('spd_akun', $detailSpd['akun'] ?? '') }}" placeholder="Kode akun">
+                        @error('spd_akun') <div class="error-text">{{ $message }}</div> @enderror
+                    </div>
+
+                    <h3 class="spd-subjudul">10. Keterangan Lain-lain (opsional)</h3>
+                    <div class="form-group full">
+                        <label for="spd_keterangan_lain">Keterangan Lain-lain</label>
+                        <textarea id="spd_keterangan_lain" name="spd_keterangan_lain" class="form-control" rows="3" maxlength="255"
+                                  placeholder="Masukkan keterangan lain jika diperlukan">{{ old('spd_keterangan_lain', $detailSpd['keterangan_lain'] ?? '') }}</textarea>
+                        @error('spd_keterangan_lain') <div class="error-text">{{ $message }}</div> @enderror
                     </div>
                 </div>
             </fieldset>
@@ -1465,6 +1572,63 @@ document.addEventListener('DOMContentLoaded', function () {
     } else {
         initDropdownKegiatan();
     }
+})();
+</script>
+
+<script>
+(function () {
+    const tombol = document.getElementById('tetapkanDasar');
+    const status = document.getElementById('statusDasar');
+    const form = document.getElementById('formJadwal');
+    if (!tombol || !status || !form) return;
+    const fields = ['dasar_a', 'dasar_b', 'dasar_c'].map(id => document.getElementById(id));
+    if (fields.some(field => !field)) return;
+
+    function pesan(teks, error = false) {
+        status.textContent = teks;
+        status.dataset.error = String(error);
+    }
+
+    fields.forEach(field => field.addEventListener('input', () => {
+        if (!tombol.disabled) pesan('');
+    }));
+    tombol.addEventListener('click', async function () {
+        const kosong = fields.find(field => !field.value.trim() || field.value.trim().length > 500);
+        if (kosong) {
+            pesan('Isi Dasar A, B, dan C terlebih dahulu (maksimal 500 karakter per poin).', true);
+            kosong.focus();
+            return;
+        }
+        const isi = fields.map(field => field.value.trim());
+        const data = new URLSearchParams({
+            aksi: 'tetapkan_dasar',
+            dasar_a: isi[0],
+            dasar_b: isi[1],
+            dasar_c: isi[2],
+            _token: form.querySelector('input[name="_token"]').value
+        });
+        tombol.disabled = true;
+        pesan('Menyimpan dasar...');
+        try {
+            const respon = await fetch(@json(route('admin.jadwal-pegawai.store')), {
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin',
+                body: data
+            });
+            const hasil = await respon.json().catch(() => null);
+            if (!respon.ok || !hasil || !hasil.success) {
+                throw new Error(hasil?.message || 'Dasar belum tersimpan. Coba muat ulang halaman dan ulangi.');
+            }
+            pesan(fields.some((field, i) => field.value.trim() !== isi[i])
+                ? 'Dasar berhasil ditetapkan. Perubahan baru di kolom belum ditetapkan.'
+                : hasil.message);
+        } catch (error) {
+            pesan(error.message || 'Gagal menetapkan dasar. Coba lagi.', true);
+        } finally {
+            tombol.disabled = false;
+        }
+    });
 })();
 </script>
 

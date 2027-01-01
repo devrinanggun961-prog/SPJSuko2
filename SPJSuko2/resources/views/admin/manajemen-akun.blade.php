@@ -12,7 +12,7 @@
     .akun-identitas { display: flex; gap: 15px; align-items: center; padding-bottom: 17px; border-bottom: 1px solid #e5e7eb; }
     .akun-avatar { width: 58px; height: 58px; border-radius: 50%; background: #e9f0f8; color: #123b64; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; flex-shrink: 0; }
     .akun-identitas h3 { color: #123b64; margin: 0 0 6px; font-size: 18px; overflow-wrap: anywhere; }
-    .akun-role { font-size: 12px; font-weight: 600; color: #167344; background: #e4f4e9; padding: 4px 9px; border-radius: 5px; display: inline-block; }
+    .akun-role { font-size: 12px; font-weight: 600; color: #1e5b91; background: #e0efff; padding: 4px 9px; border-radius: 5px; display: inline-block; }
     .akun-info { margin: 0; }
     .akun-info > div { display: grid; grid-template-columns: minmax(125px, 1fr) minmax(0, 2fr); gap: 15px; padding: 13px 0; border-bottom: 1px solid #e5e7eb; align-items: center; }
     .akun-info > div:last-child { border-bottom: 0; padding-bottom: 0; }

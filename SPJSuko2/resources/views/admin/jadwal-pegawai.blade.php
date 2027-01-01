@@ -28,33 +28,8 @@
     $pegawaiList = $pegawaiList ?? collect();
     $kegiatanPerTanggal = $kegiatanPerTanggal ?? collect();
 
-    $tanggalMerah = [
-        '2026-01-01' => 'Tahun Baru Masehi',
-        '2026-01-16' => 'Isra Mikraj Nabi Muhammad SAW',
-        '2026-02-16' => 'Cuti Bersama Tahun Baru Imlek',
-        '2026-02-17' => 'Tahun Baru Imlek',
-        '2026-03-18' => 'Cuti Bersama Hari Suci Nyepi',
-        '2026-03-19' => 'Hari Suci Nyepi',
-        '2026-03-20' => 'Cuti Bersama Idulfitri',
-        '2026-03-21' => 'Hari Raya Idulfitri',
-        '2026-03-22' => 'Hari Raya Idulfitri',
-        '2026-03-23' => 'Cuti Bersama Idulfitri',
-        '2026-03-24' => 'Cuti Bersama Idulfitri',
-        '2026-04-03' => 'Wafat Yesus Kristus',
-        '2026-04-05' => 'Paskah',
-        '2026-05-01' => 'Hari Buruh Internasional',
-        '2026-05-14' => 'Kenaikan Yesus Kristus',
-        '2026-05-15' => 'Cuti Bersama Kenaikan Yesus Kristus',
-        '2026-05-27' => 'Hari Raya Iduladha',
-        '2026-05-28' => 'Cuti Bersama Iduladha',
-        '2026-05-31' => 'Hari Raya Waisak',
-        '2026-06-01' => 'Hari Lahir Pancasila',
-        '2026-06-16' => 'Tahun Baru Islam',
-        '2026-08-17' => 'Hari Kemerdekaan RI',
-        '2026-08-25' => 'Maulid Nabi Muhammad SAW',
-        '2026-12-24' => 'Cuti Bersama Natal',
-        '2026-12-25' => 'Hari Raya Natal',
-    ];
+    // Daftar hari libur diberikan controller dan dipakai juga oleh Excel.
+    $tanggalMerah = $tanggalMerah ?? [];
 @endphp
 
 <style>
@@ -270,10 +245,52 @@
 
     .legenda {
         display: flex;
+        align-items: center;
         flex-wrap: wrap;
-        gap: 18px;
+        gap: 8px 18px;
         margin-bottom: 10px;
     }
+
+    /* Satu tombol ringkas, rata kanan pada baris legenda. */
+    .btn-excel {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        margin-left: auto;
+        padding: 5px 10px;
+        min-height: 28px;
+        white-space: nowrap;
+        border: 1px solid #b8ddc8;
+        border-radius: 6px;
+        background: #e8f5ec;
+        color: #166534;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .btn-excel:hover { background: #d5f0df; }
+
+    .excel-dialog {
+        width: 410px;
+        max-width: calc(100vw - 32px);
+        max-height: 90vh;
+        padding: 0;
+        border: 0;
+        border-radius: 12px;
+        box-shadow: 0 15px 40px rgba(0,0,0,.2);
+        overflow-y: auto;
+        background: #fff;
+    }
+
+    .excel-dialog::backdrop { background: rgba(15, 23, 42, .55); }
+    .excel-dialog [hidden] { display: none !important; }
+    .excel-dialog .modal-body { padding-bottom: 6px; }
+    .excel-dialog .form-control { font: inherit; font-size: 13px; }
+    .excel-dialog .excel-note { font-size: 12px; color: #64748b; margin: 0 0 12px; }
+    .excel-dialog .btn-ekspor { background: #176437; color: #fff; font-weight: 600; }
+    .excel-dialog .btn-ekspor:hover { background: #14532d; }
 
     .legenda-item {
         display: flex;
@@ -937,6 +954,12 @@
                 Ada dinas luar / kegiatan luar
             </div>
 
+            <button type="button" class="btn-excel" id="bukaExcel"
+                    aria-haspopup="dialog" aria-controls="dialogExcel"
+                    title="Unduh data jadwal dalam format Excel">
+                <span aria-hidden="true">↓</span> Unduh Excel
+            </button>
+
         </div>
 
         {{-- TABEL KALENDER --}}
@@ -1136,6 +1159,67 @@
         </div>
     </div>
 </div>
+
+{{-- PILIH CAKUPAN UNDUHAN EXCEL --}}
+<dialog class="excel-dialog" id="dialogExcel" aria-labelledby="judulExcel">
+    <div class="modal-header">
+        <h3 id="judulExcel">Unduh Excel</h3>
+        <button type="button" class="modal-close" id="tutupExcelAtas" aria-label="Tutup">&times;</button>
+    </div>
+
+    <form id="formExcel" action="{{ route('admin.jadwal-pegawai') }}" method="GET">
+        <input type="hidden" name="export" value="excel">
+
+        <div class="modal-body">
+            <div class="form-group">
+                <label for="cakupanExcel">Data yang diunduh</label>
+                <select class="form-control" id="cakupanExcel" name="cakupan" required>
+                    <option value="bulan">Per bulan</option>
+                    <option value="tahun">Per tahun</option>
+                    <option value="pegawai">Per pegawai</option>
+                </select>
+            </div>
+
+            <div id="pilihanPegawaiExcel" hidden>
+                <div class="form-group">
+                    <label for="pegawaiExcel">Nama pegawai</label>
+                    <select class="form-control" id="pegawaiExcel" name="pegawai_id" disabled>
+                        <option value="">-- Pilih pegawai --</option>
+                        @foreach($pegawaiList as $pegawaiExcel)
+                            <option value="{{ $pegawaiExcel->id }}">{{ $pegawaiExcel->nama }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="periodePegawaiExcel">Periode</label>
+                    <select class="form-control" id="periodePegawaiExcel" name="periode_pegawai" disabled>
+                        <option value="semua">Semua periode</option>
+                        <option value="bulan">Per bulan</option>
+                        <option value="tahun">Per tahun</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group" id="pilihanBulanExcel">
+                <label for="bulanExcel">Bulan dan tahun</label>
+                <input type="month" class="form-control" id="bulanExcel" name="bulan_export"
+                       value="{{ $bulan }}" required>
+            </div>
+
+            <div class="form-group" id="pilihanTahunExcel" hidden>
+                <label for="tahunExcel">Tahun</label>
+                <input type="number" class="form-control" id="tahunExcel" name="tahun_export"
+                       min="1900" max="9999" step="1" value="{{ $awalBulan->year }}" disabled>
+            </div>
+            <p class="excel-note">File .xlsx mengikuti tabel kalender. Setiap bulan memiliki sheet tersendiri.</p>
+        </div>
+
+        <div class="modal-footer">
+            <button type="button" class="btn-batal" id="tutupExcelBawah">Batal</button>
+            <button type="submit" class="btn-simpan btn-ekspor">Unduh Excel</button>
+        </div>
+    </form>
+</dialog>
 
 {{-- MODAL AKSI JADWAL --}}
 
@@ -2127,6 +2211,55 @@ if (lokasiBaru || lokasiLama) {
 
 </script>
 
+{{-- Interaksi pilihan unduhan Excel; tidak mengubah kalender. --}}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const dialog = document.getElementById('dialogExcel');
+    const form = document.getElementById('formExcel');
+    const cakupan = document.getElementById('cakupanExcel');
+    const pegawai = document.getElementById('pegawaiExcel');
+    const periodePegawai = document.getElementById('periodePegawaiExcel');
+    const bulan = document.getElementById('bulanExcel');
+    const tahun = document.getElementById('tahunExcel');
+
+    function sinkronPilihanExcel() {
+        const individual = cakupan.value === 'pegawai';
+        document.getElementById('pilihanPegawaiExcel').hidden = !individual;
+        pegawai.disabled = !individual;
+        pegawai.required = individual;
+        periodePegawai.disabled = !individual;
+        periodePegawai.required = individual;
+
+        const periode = individual ? periodePegawai.value : cakupan.value;
+        const bulanan = periode === 'bulan';
+        const tahunan = periode === 'tahun';
+
+        document.getElementById('pilihanBulanExcel').hidden = !bulanan;
+        bulan.disabled = !bulanan;
+        bulan.required = bulanan;
+
+        document.getElementById('pilihanTahunExcel').hidden = !tahunan;
+        tahun.disabled = !tahunan;
+        tahun.required = tahunan;
+    }
+
+    document.getElementById('bukaExcel').addEventListener('click', function () {
+        sinkronPilihanExcel();
+        dialog.showModal();
+    });
+    document.getElementById('tutupExcelAtas').addEventListener('click', () => dialog.close());
+    document.getElementById('tutupExcelBawah').addEventListener('click', () => dialog.close());
+    cakupan.addEventListener('change', sinkronPilihanExcel);
+    periodePegawai.addEventListener('change', sinkronPilihanExcel);
+    form.addEventListener('submit', function () {
+        // URL unduh mengembalikan lampiran .xlsx sehingga halaman tetap sama.
+        dialog.close();
+    });
+
+    sinkronPilihanExcel();
+});
+</script>
+
 {{-- Kalender mengikuti waktu WIB selama menampilkan bulan berjalan. --}}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -2160,7 +2293,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // Jangan mengganggu pengisian atau pengubahan jadwal yang sedang berlangsung.
         const modalAktif = Array.from(document.querySelectorAll('.modal-overlay'))
             .some(function (modal) { return window.getComputedStyle(modal).display !== 'none'; });
-        if (modalAktif) return;
+        if (modalAktif || document.getElementById('dialogExcel')?.open) return;
 
         const inputBulan = document.querySelector('input[name="bulan"]');
         if (inputBulan && (document.activeElement === inputBulan || inputBulan.value !== bulanTampil)) {
