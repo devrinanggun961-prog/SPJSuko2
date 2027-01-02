@@ -870,6 +870,52 @@
             grid-template-columns: 1fr;
         }
     }
+
+/* SI-JOKO 2: nama pegawai satu baris */
+.calendar-table {
+    table-layout: auto;
+    width: max-content;
+    min-width: 100%;
+}
+.calendar-table .col-nama,
+.calendar-table .col-nama-body {
+    width: auto;
+    min-width: 170px;
+    max-width: none;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+.calendar-table .nama-pegawai {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+.calendar-table .col-no,
+.calendar-table .kolom-shift,
+.calendar-table thead tr:first-child th {
+    white-space: nowrap;
+}
+.table-jadwal {
+    table-layout: auto;
+    width: max-content;
+    min-width: 100%;
+}
+.table-jadwal .kolom-nama {
+    width: auto;
+    max-width: none;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+@media (max-width: 650px) {
+    .calendar-table .col-nama,
+    .calendar-table .col-nama-body,
+    .table-jadwal .kolom-nama {
+        position: static;
+    }
+}
+/* AKHIR SI-JOKO 2: nama pegawai satu baris */
 </style>
 
 <div class="jadwal-wrapper">
@@ -2033,7 +2079,7 @@ if (lokasiBaru || lokasiLama) {
 
                 const pilihanDokumen = [
                     { jenis: 'surat_tugas', judul: 'Unduh Surat Tugas' },
-                    { jenis: 'sppd', judul: 'Unduh SPPD' },
+                    { jenis: 'sppd', judul: 'Unduh SPD' },
                     { jenis: 'laporan', judul: 'Unduh Hasil' },
                     { jenis: 'semua', judul: 'Unduh Semua (1 PDF)' }
                 ];

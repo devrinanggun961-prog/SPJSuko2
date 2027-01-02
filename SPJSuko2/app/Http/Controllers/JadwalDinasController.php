@@ -495,6 +495,11 @@ class JadwalDinasController extends Controller
 
 public function create(Request $request)
 {
+    // GET daftar agenda tanpa memuat ulang form jadwal.
+    if ($request->query('aksi') === 'agenda_tahunan') {
+        return $this->agendaTahunan($request, false);
+    }
+
     $pegawaiList = Pegawai::orderBy('nama')->get();
 
     $tanggal = $request->query(
@@ -508,6 +513,7 @@ public function create(Request $request)
 
     $dasarSurat = self::dasarSuratDefault();
     $detailSurat = null;
+    $agendaAwalForm = $this->agendaUntukForm(old('tanggal', $tanggal));
 
     return view('admin.jadwal-form', compact(
         'pegawaiList',
@@ -515,13 +521,17 @@ public function create(Request $request)
         'shift',
         'pegawaiId',
         'dasarSurat',
-        'detailSurat'
+        'detailSurat',
+        'agendaAwalForm'
     ));
 }
 
     public function store(Request $request)
     {
         // Aksi pengaturan saja: tidak membuat jadwal atau nomor surat baru.
+        if ($request->input('aksi') === 'simpan_agenda_tahunan') {
+            return $this->agendaTahunan($request, true);
+        }
         if ($request->input('aksi') === 'tetapkan_dasar') {
             return $this->tetapkanDasarSurat($request);
         }
@@ -595,6 +605,224 @@ public function create(Request $request)
      * Nomor surat diambil dari field keterangan; pegawai, tanggal, jam, dan
      * lokasi tetap dibaca dari relasi/data kegiatan saat surat ditampilkan.
      */
+    // ==========================================
+    // MASTER AGENDA KEGIATAN PER TAHUN
+    // ==========================================
+
+    private static function agendaAwal2027(): array
+    {
+        // Daftar lama dipertahankan sebagai agenda awal tahun 2027.
+        return [
+            'Fasilitasi pelaksanaan First Aider Pertolongan Pertama pada Luka Psikologis (P3LP) di sekolah',
+            'Pelacakan dan pengawasan minum obat untuk ODGJ berat',
+            'Pelacakan, pelaporan dan pelaksanaan otopsi verbal kematian ibu dan bayi/balita',
+            'Pelaksanaan Kelas Ibu Hamil',
+            'Pelaksanaan Kelas Ibu Balita',
+            'Skrining Kesehatan ( CKG Sekolah )',
+            'Pembinaan Kesehatan Di sekolah',
+            'Pembinaan kesehatan di komunitas Remaja',
+            'Pelaksanaan skrining dan intervensi hasil skrining masalah Kesehatan jiwa di UKBM/Lembaga',
+            'Kunjungan Lapangan Pematauan Masalah Gizi Ibu',
+            'Kunjungan Lapangan Pematauan Tumbuh Kembang dan Masalah Gizi Anak',
+            'Pendampingan rujukan balita stunting/gizi buruk',
+            'Kunjungan Rumah Penyandang Disabilitas atau Korban Kekerasan',
+            'Pendampingan bagi penyandang disabilitas atau korban kekerasan dengan pemberian edukasi kesehatan, rehabilitasi medis dasar, serta rujukan psikologis',
+            'Pemantauan Lansia Risti dan Pelayanan Homecare bagi Lansia pemerlu PJP',
+            'Pelayanan kesehatan reproduksi bagi calon pengantin (catin) dalam kegiatan bimbingan perkawinan',
+            'Pembekalan tim pendamping dalam pembinaan pasangan baru menikah/PUS yang berencana hamil',
+            'Pembinaan pasangan baru menikah / PUS yang berencana hamil',
+            'Optimalisasi Layanan Pemeriksaan Kesehatan Gratis Lansia di Masyarakat',
+            'Kunjungan ke dapur SPPG dalam rangka pengawasan standar gizi dan makanan pada program Makan Bergizi Gratis (MBG)',
+            'Pelaksanaan Imunisasi Rutin Lengkap',
+            'Pelaksanaan Imunisasi KEJAR',
+            'Sosialisasi Imunisasi di Desa',
+            'Supervisi Suportif ke Posyandu/PUSTU',
+            'Pelaksanaan Bias MR dan HPV',
+            'Pelaksanaan sweeping Bias MR dan HPV',
+            'Pelaksanaan Bias DT-TD',
+            'Pelaksanaan sweeping Bias DT-TD',
+            'Penemuan kasus PD3I',
+            'Skreening Imunisasi WUS (Wanita Usia Subur)',
+            'Pelacakan Kasus KIPI',
+            'Pelaksanaan Survei cepat komunitas (SCK)',
+            'Deteksi dini dan cek kesehatan gratis pemantauan penyakit tidak menular',
+            'Pemantauan pada penderita  Diabetes Melitus yang mangkir berobat',
+            'Kunjungan Paliatif care Untuk Penderita Kanker',
+            'Follow Up klien UBM yang berhenti merokok',
+            'Konsultasi dan Penanganan darah tinggi (KOPHI DARAT) sebagai tindak lanjut penemuan Hipertensi dengan CKG',
+            'Inspeksi Kesling pada Tempat dan Fasilitas Umum (TFU)',
+            'Inspeksi Kesling pada Tempat Pengelolaan Pangan (TPP)',
+            'Inspeksi Kesling pada Sanitasi Air Minum (SAM)',
+            'Desa Sehat Iklim',
+            'Kegiatan kunjungan rumah untuk penemuan kasus kontak erat/ serumah',
+            'Penjaringan suspek TBC',
+            'Kunjungan langsung pada pasien TBC dan kasus ILTB yang menerima OAT atau TPT',
+            'Care seeking pneumonia',
+            'Pemberian Obat Pencegahan Massal (POPM) Kecacingan',
+            'Kunjungan rumah penderita diare untuk memantau kepatuhan minum oralit dan zinc',
+            'Kunjungan rumah bagi ODHIV untuk memantau kepatuhan minum obat',
+            'Penemuan Kasus Aktif Kusta melalui kegiatan ICV/RVS/Pusling/Pemeriksaan Anak Sekolah',
+            'Pemberian Kemoprofilaksis',
+            'Pemantauan Sarang Nyamuk (PSN) 3 M Plus dengan Pemantauan jentik berkala',
+            'Surveilans migrasi malaria',
+            'Survei darah massal malaria',
+            'Surveilans Kualitas Air Minum Rumah Tangga (KAMRT)',
+            'Surveilans Kualitas Udara Dalam Ruang (SKUDR)',
+            'Verifikasi Sinyal/ Rumor KLB/ Wabah/ PIE/ Kejadian Tidak Lazim (Belum Teridentifikasi Jenis Penyakitnya/ Penyakit Misterius), PD3I',
+            'Penyelidikan Epidemiologi atau investigasi kasus termasuk pelacakan kontak penyakit berpokensi kaliB/ wabah/ PIE/ kejadian tidak lazim (belum teridentifikasi jenis penyakitnya/ penyakit misterius), PD3I',
+            'Pemeriksaan Faktor Risiko Lingkungan Pada Lokasi KLB',
+            'Makanan Tambahan Ibu hamil Kekurangan Energi',
+            'Makanan Tambahan Balita Gizi Kurang',
+            'Makanan Tambahan Balita BB Kurang',
+            'Makanan Tambahan Balita Tidak Naik',
+            'Pendampingan dan Evaluasi Peningkatan Kualitas Penyelenggaraan PMT Lokal Pemulihan',
+            'Pendampingan pelaksanaan ILP di Pustu, PKD dan Posyandu',
+            'Kunjungan Rumah Kader Posyandu',
+            'Tindak lanjut kunjungan rumah di Unit Pelayanan Kesehatan Desa/Kelurahan (UPKD/K)',
+            'Partisipasi dalam Musrenbangdes petugas UPKD/K',
+            'Intervensi Pemberdayaan Masyarakat Berdasarkan siklus hidup di pustu dan unit pelayanan kesehatan Desa',
+            'Lokakarya Mini Lintas Klaster',
+            'Lokakarya Mini Lintas Sektor',
+            'Pendampingan Petugas Puskesmas Dalam pembinaan Pos Upaya Kesehatan Kerja Pos UKK dan Upaya Kesehatan Pada Tatanan Tempat Kerja',
+            'Pemberian Insentif UKM bagi Pegawai Puskesmas',
+        ];
+    }
+
+    private static function pathAgenda(int $tahun): string
+    {
+        return storage_path('app/private/pengaturan/agenda-kegiatan/' . $tahun . '.json');
+    }
+
+    private static function bacaAgenda(int $tahun): array
+    {
+        $path = self::pathAgenda($tahun);
+        if (!File::exists($path)) {
+            // Tahun baru tidak otomatis memakai agenda tahun lalu.
+            return $tahun === 2027 ? self::agendaAwal2027() : [];
+        }
+
+        $daftar = json_decode(File::get($path), true, 512, JSON_THROW_ON_ERROR);
+        if (!is_array($daftar) || !array_is_list($daftar) || count($daftar) > 500) {
+            throw new \RuntimeException('Format pengaturan agenda tidak valid.');
+        }
+        foreach ($daftar as $nama) {
+            if (!is_string($nama) || trim($nama) === '' || mb_strlen($nama) > 255) {
+                throw new \RuntimeException('Nama kegiatan pada pengaturan agenda tidak valid.');
+            }
+        }
+        return $daftar;
+    }
+
+    private static function paketAgenda(int $tahun, array $daftar): array
+    {
+        return [
+            'success' => true,
+            'tahun' => $tahun,
+            'agenda' => $daftar,
+            'revision' => hash('sha256', json_encode($daftar, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)),
+        ];
+    }
+
+    private function agendaUntukForm($tanggal): array
+    {
+        $tahun = is_string($tanggal) && preg_match('/^(\d{4})-/', $tanggal, $m)
+            ? (int) $m[1] : (int) now('Asia/Jakarta')->format('Y');
+        if ($tahun < 2000 || $tahun > 2100) {
+            $tahun = (int) now('Asia/Jakarta')->format('Y');
+        }
+        try {
+            return self::paketAgenda($tahun, self::bacaAgenda($tahun));
+        } catch (\Throwable $e) {
+            report($e);
+            // Form jadwal tetap bisa digunakan melalui pilihan Lainnya.
+            return ['success' => false, 'tahun' => $tahun, 'agenda' => [], 'revision' => ''];
+        }
+    }
+
+    private function agendaTahunan(Request $request, bool $simpan)
+    {
+        abort_unless(auth('admin')->user()?->role === 'admin', 403);
+
+        $aturan = ['tahun' => 'required|integer|min:2000|max:2100'];
+        if ($simpan) {
+            $aturan += [
+                'agenda' => 'present|array|max:500',
+                'agenda.*' => 'required|string|max:255',
+                'revision' => 'required|string|regex:/^[a-f0-9]{64}$/',
+            ];
+        }
+        $data = $request->validate($aturan, [
+            'tahun.*' => 'Tahun harus antara 2000 dan 2100.',
+            'agenda.max' => 'Maksimal 500 kegiatan dalam satu tahun.',
+            'agenda.*.required' => 'Isi nama semua kegiatan atau hapus baris yang kosong.',
+            'agenda.*.max' => 'Nama kegiatan maksimal 255 karakter.',
+        ]);
+        $tahun = (int) $data['tahun'];
+
+        try {
+            if (!$simpan) {
+                return response()->json(self::paketAgenda($tahun, self::bacaAgenda($tahun)))
+                    ->header('Cache-Control', 'private, no-store');
+            }
+
+            $daftar = [];
+            $unik = [];
+            foreach ($data['agenda'] as $nama) {
+                $nama = trim($nama);
+                $key = mb_strtolower(preg_replace('/\s+/u', ' ', $nama) ?? $nama, 'UTF-8');
+                if ($key === '' || in_array($key, ['lainnya', '__lainnya__'], true)) {
+                    throw ValidationException::withMessages(['agenda' => 'Nama kegiatan tidak boleh kosong atau Lainnya.']);
+                }
+                if (isset($unik[$key])) {
+                    throw ValidationException::withMessages(['agenda' => 'Nama kegiatan tidak boleh sama dalam satu tahun.']);
+                }
+                $unik[$key] = true;
+                $daftar[] = $nama;
+            }
+
+            $path = self::pathAgenda($tahun);
+            File::ensureDirectoryExists(dirname($path));
+            // Kunci per tahun dan revision mencegah perubahan tab lain tertimpa.
+            $lock = fopen($path . '.lock', 'c');
+            if ($lock === false) {
+                throw new \RuntimeException('Tidak dapat membuka pengunci agenda.');
+            }
+            try {
+                if (!flock($lock, LOCK_EX)) {
+                    throw new \RuntimeException('Tidak dapat mengunci agenda.');
+                }
+                $lama = self::paketAgenda($tahun, self::bacaAgenda($tahun));
+                if (!hash_equals($lama['revision'], $data['revision'])) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Agenda sudah diubah oleh admin lain. Muat ulang daftar sebelum menyimpan.',
+                    ], 409);
+                }
+
+                // Penyimpanan privat, terpisah dari tabel kegiatan/arsip surat.
+                File::replace($path, json_encode($daftar, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+                $tersimpan = self::bacaAgenda($tahun);
+                if ($tersimpan !== $daftar) {
+                    throw new \RuntimeException('Agenda belum tersimpan sepenuhnya.');
+                }
+                return response()->json(self::paketAgenda($tahun, $tersimpan) + [
+                    'message' => 'Agenda tahun ' . $tahun . ' berhasil disimpan.',
+                ]);
+            } finally {
+                flock($lock, LOCK_UN);
+                fclose($lock);
+            }
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json([
+                'success' => false,
+                'message' => 'Agenda belum dapat dibaca atau disimpan. Periksa izin penyimpanan aplikasi.',
+            ], 500);
+        }
+    }
+
     private static function dasarSuratAwal(): array
     {
         // Teks cadangan untuk surat lama yang belum memiliki data dasar.
@@ -911,11 +1139,12 @@ public function create(Request $request)
         $nomorSurat = filled($detailSurat->nomor_surat ?? null)
             ? $detailSurat->nomor_surat : $kegiatan->keterangan;
         $dasarSurat = self::pecahDasarSurat($detailSurat->dasar_surat ?? null);
+        $agendaAwalForm = $this->agendaUntukForm(old('tanggal', $tanggal));
 
         return view('admin.jadwal-form', compact(
             'kegiatan', 'pegawaiList', 'tanggal', 'shift',
             'pegawaiId', 'pegawaiTerpilih', 'nomorSurat',
-            'dasarSurat', 'detailSurat'
+            'dasarSurat', 'detailSurat', 'agendaAwalForm'
         ));
     }
 

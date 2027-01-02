@@ -32,6 +32,7 @@
     .akun-field { margin-bottom: 16px; }
     .akun-field input { width: 100%; min-width: 0; height: 42px; border: 1px solid #d1dae4; border-radius: 7px; padding: 10px 12px; font-size: 13px; color: #263445; background: #fff; }
     .akun-field input:focus { outline: 2px solid #b9d5ee; border-color: #1e5b91; }
+    .akun-field input[readonly] { background: #f4f7fa; color: #475569; }
     .akun-password { position: relative; }
     .akun-password input { padding-right: 48px; }
     .akun-show-password { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); background: none; border: 0; border-radius: 5px; color: #1e5b91; width: 34px; height: 34px; padding: 7px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
@@ -98,15 +99,16 @@
         </dl>
     </div>
 
-    <details class="akun-panel" @if($errors->profil->any()) open @endif>
-        <summary>Edit Profil</summary>
-        <form class="akun-form" method="POST" action="{{ route('admin.manajemen-akun.profil') }}">
+    <details class="akun-panel" open>
+        <summary>Ubah Username dan Password</summary>
+        <form id="formUbahAkun" class="akun-form" method="POST" action="{{ route('admin.manajemen-akun.update') }}">
             @csrf
             @method('PUT')
-            @if($errors->profil->any())
+
+            @if($errors->akun->any())
                 <div class="akun-error" role="alert">
                     <ul>
-                        @foreach($errors->profil->all() as $error)
+                        @foreach($errors->akun->all() as $error)
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
@@ -114,47 +116,10 @@
             @endif
 
             <div class="akun-field">
-                <label for="namaAdmin">Nama administrator</label>
-                <input type="text" id="namaAdmin" name="name" value="{{ old('name', $admin->name) }}" autocomplete="name" maxlength="255" required>
+                <label for="usernameLama">Username lama</label>
+                <input type="text" id="usernameLama" name="current_username"
+                       value="{{ $admin->email }}" autocomplete="username" readonly required>
             </div>
-            <div class="akun-field">
-                <label for="usernameAdmin">Username</label>
-                <input type="text" id="usernameAdmin" name="username" value="{{ old('username', $admin->email) }}" autocomplete="username" minlength="3" maxlength="255" required>
-            </div>
-            <div class="akun-field">
-                <label for="konfirmasiProfil">Password saat ini</label>
-                <div class="akun-password">
-                    <input type="password" id="konfirmasiProfil" name="current_password" autocomplete="current-password" required>
-                    <button type="button" class="akun-show-password" data-password="konfirmasiProfil" aria-label="Tampilkan password" title="Tampilkan password" aria-pressed="false">
-                        <svg class="akun-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
-                            <circle cx="12" cy="12" r="3"/>
-                        </svg>
-                        <svg class="akun-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                            <path d="M3 3l18 18M10.6 10.7a2 2 0 0 0 2.7 2.7M9.8 5.2C10.5 5.1 11.2 5 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.4M6.1 6.1C3.5 8.1 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/>
-                        </svg>
-                    </button>
-                </div>
-                <p class="akun-hint">Masukkan password saat ini untuk mengonfirmasi perubahan profil.</p>
-            </div>
-            <button class="akun-save" type="submit">Simpan Profil</button>
-        </form>
-    </details>
-
-    <details class="akun-panel" @if($errors->password->any()) open @endif>
-        <summary>Ganti Password</summary>
-        <form class="akun-form" method="POST" action="{{ route('admin.manajemen-akun.password') }}">
-            @csrf
-            @method('PUT')
-            @if($errors->password->any())
-                <div class="akun-error" role="alert">
-                    <ul>
-                        @foreach($errors->password->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
 
             <div class="akun-field">
                 <label for="passwordLama">Password lama</label>
@@ -171,10 +136,19 @@
                     </button>
                 </div>
             </div>
+
+            <div class="akun-field">
+                <label for="usernameBaru">Username baru</label>
+                <input type="text" id="usernameBaru" name="username"
+                       value="{{ old('username') }}" autocomplete="off" minlength="3" maxlength="255"
+                       placeholder="Masukkan username baru">
+                <p class="akun-hint">Kosongkan jika tidak ingin mengganti username.</p>
+            </div>
+
             <div class="akun-field">
                 <label for="passwordBaru">Password baru</label>
                 <div class="akun-password">
-                    <input type="password" id="passwordBaru" name="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+                    <input type="password" id="passwordBaru" name="password" autocomplete="new-password" minlength="8" maxlength="72">
                     <button type="button" class="akun-show-password" data-password="passwordBaru" aria-label="Tampilkan password" title="Tampilkan password" aria-pressed="false">
                         <svg class="akun-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                             <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
@@ -185,12 +159,13 @@
                         </svg>
                     </button>
                 </div>
-                <p class="akun-hint">Minimal 8 karakter dan berbeda dari password lama.</p>
+                <p class="akun-hint">Minimal 8 karakter, berbeda dari password lama. Kosongkan jika tidak ingin mengganti password.</p>
             </div>
+
             <div class="akun-field">
                 <label for="konfirmasiPassword">Konfirmasi password baru</label>
                 <div class="akun-password">
-                    <input type="password" id="konfirmasiPassword" name="password_confirmation" autocomplete="new-password" minlength="8" maxlength="72" required>
+                    <input type="password" id="konfirmasiPassword" name="password_confirmation" autocomplete="new-password" minlength="8" maxlength="72">
                     <button type="button" class="akun-show-password" data-password="konfirmasiPassword" aria-label="Tampilkan password" title="Tampilkan password" aria-pressed="false">
                         <svg class="akun-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                             <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
@@ -202,7 +177,8 @@
                     </button>
                 </div>
             </div>
-            <button class="akun-save" type="submit">Simpan Password</button>
+
+            <button class="akun-save" type="submit">Simpan Perubahan</button>
         </form>
     </details>
 
@@ -210,6 +186,21 @@
 </section>
 
 <script>
+    const passwordBaru = document.getElementById('passwordBaru');
+    const konfirmasiPassword = document.getElementById('konfirmasiPassword');
+    function cocokkanPassword() {
+        if (!passwordBaru || !konfirmasiPassword) return;
+        konfirmasiPassword.required = passwordBaru.value !== '';
+        passwordBaru.required = konfirmasiPassword.value !== '';
+        konfirmasiPassword.setCustomValidity(
+            konfirmasiPassword.value && konfirmasiPassword.value !== passwordBaru.value
+                ? 'Konfirmasi password baru tidak sama.' : ''
+        );
+    }
+    passwordBaru?.addEventListener('input', cocokkanPassword);
+    konfirmasiPassword?.addEventListener('input', cocokkanPassword);
+    cocokkanPassword();
+
     document.querySelectorAll('[data-password]').forEach(function (button) {
         button.addEventListener('click', function () {
             const input = document.getElementById(button.dataset.password);

@@ -116,7 +116,53 @@
             .month-picker { margin-left: 0; justify-content: flex-start; }
             .calendar-table { --name-width: 140px; }
         }
-    </style>
+    
+/* SI-JOKO 2: nama pegawai satu baris */
+.calendar-table {
+    table-layout: auto;
+    width: max-content;
+    min-width: 100%;
+}
+.calendar-table .col-nama,
+.calendar-table .col-nama-body {
+    width: auto;
+    min-width: 170px;
+    max-width: none;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+.calendar-table .nama-pegawai {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+.calendar-table .col-no,
+.calendar-table .kolom-shift,
+.calendar-table thead tr:first-child th {
+    white-space: nowrap;
+}
+.table-jadwal {
+    table-layout: auto;
+    width: max-content;
+    min-width: 100%;
+}
+.table-jadwal .kolom-nama {
+    width: auto;
+    max-width: none;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+@media (max-width: 650px) {
+    .calendar-table .col-nama,
+    .calendar-table .col-nama-body,
+    .table-jadwal .kolom-nama {
+        position: static;
+    }
+}
+/* AKHIR SI-JOKO 2: nama pegawai satu baris */
+</style>
 </head>
 <body>
     <button type="button" id="sidebarToggle" class="sidebar-toggle" aria-label="Buka atau tutup menu" aria-controls="sidebar" aria-expanded="true">☰</button>
@@ -152,7 +198,7 @@
         @if($halaman === 'dashboard')
             <section class="welcome-card">
                 <h2>Selamat Datang, Pegawai Puskesmas Sukoharjo 2!</h2>
-                <p>SI-JOKO 2 memberikan kemudahan bagi seluruh pegawai untuk mengakses jadwal pelaksanaan kegiatan, melakukan pencarian berdasarkan nama pegawai, serta mengetahui informasi kegiatan secara langsung tanpa harus login.</p>
+                <p>SI-JOKO 2 memberikan kemudahan bagi seluruh pegawai untuk mengakses jadwal pelaksanaan kegiatan, melakukan pencarian berdasarkan nama pegawai, serta mengetahui informasi kegiatan secara langsung.</p>
                 <a class="action" href="{{ route('pegawai.jadwal-pegawai') }}">Lihat Jadwal dan Pelaksanaan →</a>
             </section>
         @else
@@ -278,7 +324,7 @@
             </dialog>
         @endif
 
-        <footer class="footer">© {{ now('Asia/Jakarta')->year }} SI-JOKO 2 · Puskesmas Sukoharjo 2</footer>
+        <footer class="footer">© {{ now('Asia/Jakarta')->year }} Puskesmas Sukoharjo 2</footer>
     </main>
 
     <script>

@@ -1250,83 +1250,9 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!field || field.dataset.dropdownKegiatan === 'aktif') return;
         field.dataset.dropdownKegiatan = 'aktif';
 
-        // Daftar sesuai tabel kegiatan dari Puskesmas, urutan dan penulisan asli.
-        const activities = [
-    "Fasilitasi pelaksanaan First Aider Pertolongan Pertama pada Luka Psikologis (P3LP) di sekolah",
-    "Pelacakan dan pengawasan minum obat untuk ODGJ berat",
-    "Pelacakan, pelaporan dan pelaksanaan otopsi verbal kematian ibu dan bayi/balita",
-    "Pelaksanaan Kelas Ibu Hamil",
-    "Pelaksanaan Kelas Ibu Balita",
-    "Skrining Kesehatan ( CKG Sekolah )",
-    "Pembinaan Kesehatan Di sekolah",
-    "Pembinaan kesehatan di komunitas Remaja",
-    "Pelaksanaan skrining dan intervensi hasil skrining masalah Kesehatan jiwa di UKBM/Lembaga",
-    "Kunjungan Lapangan Pematauan Masalah Gizi Ibu",
-    "Kunjungan Lapangan Pematauan Tumbuh Kembang dan Masalah Gizi Anak",
-    "Pendampingan rujukan balita stunting/gizi buruk",
-    "Kunjungan Rumah Penyandang Disabilitas atau Korban Kekerasan",
-    "Pendampingan bagi penyandang disabilitas atau korban kekerasan dengan pemberian edukasi kesehatan, rehabilitasi medis dasar, serta rujukan psikologis",
-    "Pemantauan Lansia Risti dan Pelayanan Homecare bagi Lansia pemerlu PJP",
-    "Pelayanan kesehatan reproduksi bagi calon pengantin (catin) dalam kegiatan bimbingan perkawinan",
-    "Pembekalan tim pendamping dalam pembinaan pasangan baru menikah/PUS yang berencana hamil",
-    "Pembinaan pasangan baru menikah / PUS yang berencana hamil",
-    "Optimalisasi Layanan Pemeriksaan Kesehatan Gratis Lansia di Masyarakat",
-    "Kunjungan ke dapur SPPG dalam rangka pengawasan standar gizi dan makanan pada program Makan Bergizi Gratis (MBG)",
-    "Pelaksanaan Imunisasi Rutin Lengkap",
-    "Pelaksanaan Imunisasi KEJAR",
-    "Sosialisasi Imunisasi di Desa",
-    "Supervisi Suportif ke Posyandu/PUSTU",
-    "Pelaksanaan Bias MR dan HPV",
-    "Pelaksanaan sweeping Bias MR dan HPV",
-    "Pelaksanaan Bias DT-TD",
-    "Pelaksanaan sweeping Bias DT-TD",
-    "Penemuan kasus PD3I",
-    "Skreening Imunisasi WUS (Wanita Usia Subur)",
-    "Pelacakan Kasus KIPI",
-    "Pelaksanaan Survei cepat komunitas (SCK)",
-    "Deteksi dini dan cek kesehatan gratis pemantauan penyakit tidak menular",
-    "Pemantauan pada penderita  Diabetes Melitus yang mangkir berobat",
-    "Kunjungan Paliatif care Untuk Penderita Kanker",
-    "Follow Up klien UBM yang berhenti merokok",
-    "Konsultasi dan Penanganan darah tinggi (KOPHI DARAT) sebagai tindak lanjut penemuan Hipertensi dengan CKG",
-    "Inspeksi Kesling pada Tempat dan Fasilitas Umum (TFU)",
-    "Inspeksi Kesling pada Tempat Pengelolaan Pangan (TPP)",
-    "Inspeksi Kesling pada Sanitasi Air Minum (SAM)",
-    "Desa Sehat Iklim",
-    "Kegiatan kunjungan rumah untuk penemuan kasus kontak erat/ serumah",
-    "Penjaringan suspek TBC",
-    "Kunjungan langsung pada pasien TBC dan kasus ILTB yang menerima OAT atau TPT",
-    "Care seeking pneumonia",
-    "Pemberian Obat Pencegahan Massal (POPM) Kecacingan",
-    "Kunjungan rumah penderita diare untuk memantau kepatuhan minum oralit dan zinc",
-    "Kunjungan rumah bagi ODHIV untuk memantau kepatuhan minum obat",
-    "Penemuan Kasus Aktif Kusta melalui kegiatan ICV/RVS/Pusling/Pemeriksaan Anak Sekolah",
-    "Pemberian Kemoprofilaksis",
-    "Pemantauan Sarang Nyamuk (PSN) 3 M Plus dengan Pemantauan jentik berkala",
-    "Surveilans migrasi malaria",
-    "Survei darah massal malaria",
-    "Surveilans Kualitas Air Minum Rumah Tangga (KAMRT)",
-    "Surveilans Kualitas Udara Dalam Ruang (SKUDR)",
-    "Verifikasi Sinyal/ Rumor KLB/ Wabah/ PIE/ Kejadian Tidak Lazim (Belum Teridentifikasi Jenis Penyakitnya/ Penyakit Misterius), PD3I",
-    "Penyelidikan Epidemiologi atau investigasi kasus termasuk pelacakan kontak penyakit berpokensi kaliB/ wabah/ PIE/ kejadian tidak lazim (belum teridentifikasi jenis penyakitnya/ penyakit misterius), PD3I",
-    "Pemeriksaan Faktor Risiko Lingkungan Pada Lokasi KLB",
-    "Makanan Tambahan Ibu hamil Kekurangan Energi",
-    "Makanan Tambahan Balita Gizi Kurang",
-    "Makanan Tambahan Balita BB Kurang",
-    "Makanan Tambahan Balita Tidak Naik",
-    "Pendampingan dan Evaluasi Peningkatan Kualitas Penyelenggaraan PMT Lokal Pemulihan",
-    "Pendampingan pelaksanaan ILP di Pustu, PKD dan Posyandu",
-    "Kunjungan Rumah Kader Posyandu",
-    "Tindak lanjut kunjungan rumah di Unit Pelayanan Kesehatan Desa/Kelurahan (UPKD/K)",
-    "Partisipasi dalam Musrenbangdes petugas UPKD/K",
-    "Intervensi Pemberdayaan Masyarakat Berdasarkan siklus hidup di pustu dan unit pelayanan kesehatan Desa",
-    "Lokakarya Mini Lintas Klaster",
-    "Lokakarya Mini Lintas Sektor",
-    "Pendampingan Petugas Puskesmas Dalam pembinaan Pos Upaya Kesehatan Kerja Pos UKK dan Upaya Kesehatan Pada Tatanan Tempat Kerja",
-    "Pemberian Insentif UKM bagi Pegawai Puskesmas"
-];
+        const initialAgenda = @json($agendaAwalForm ?? null) || { success: false, tahun: new Date().getFullYear(), agenda: [] };
         const OTHER = '__lainnya__';
-        const choices = activities.map(name => ({ value: name, label: name }));
+        let choices = (initialAgenda.agenda || []).map(name => ({ value: name, label: name }));
         choices.push({ value: OTHER, label: 'Lainnya' });
 
         const style = document.createElement('style');
@@ -1347,6 +1273,45 @@ document.addEventListener('DOMContentLoaded', function () {
             .nk-manual textarea { min-height:75px; resize:vertical; }
             .nk-picked { font-size:12px; line-height:1.5; color:#475569; margin-top:6px; overflow-wrap:anywhere; }
             .nk-picked[hidden] { display:none !important; }
+
+            .nk-labelbar { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:7px; }
+            .nk-labelbar label { margin:0; }
+            .nk-kelola { background:#e8f1fb; border:1px solid #ccdeee; border-radius:6px; color:#1e5b91; font:inherit; font-size:12px; font-weight:600; padding:6px 10px; cursor:pointer; }
+            .nk-kelola:hover { background:#1e5b91; color:white; }
+            .nk-agenda-hint { font-size:12px; color:#64748b; margin-top:7px; }
+            .nk-agenda-hint[data-error="true"] { color:#b91c1c; }
+            .nk-agenda-hint[hidden] { display:none !important; }
+            .nk-editor { width:min(760px, calc(100vw - 28px)); max-height:90vh; border:0; border-radius:12px; padding:0; background:white; color:#334155; box-shadow:0 15px 40px rgba(15,39,65,.26); box-sizing:border-box; overflow:auto; }
+            .nk-editor::backdrop { background:rgba(15,23,42,.53); }
+            .nk-editor-head { display:flex; align-items:center; justify-content:space-between; background:#123b64; color:#fff; padding:15px 20px; gap:12px; }
+            .nk-editor-head h3 { font-size:18px; color:#fff; margin:0; }
+            .nk-editor-close { border:0; background:none; color:#fff; font-size:26px; line-height:1; cursor:pointer; }
+            .nk-editor-body { padding:16px 20px; }
+            .nk-editor-year, .nk-editor-tools { display:flex; gap:9px; align-items:center; margin-bottom:12px; flex-wrap:wrap; }
+            .nk-editor-year label { font-size:13px; font-weight:600; color:#123b64; }
+            .nk-editor select, .nk-editor input, .nk-editor textarea { border:1px solid #d6dfe8; border-radius:6px; padding:9px 11px; font:inherit; font-size:13px; color:#334155; background:white; box-sizing:border-box; min-width:0; }
+            .nk-editor select:focus, .nk-editor input:focus, .nk-editor textarea:focus { border-color:#1e5b91; outline:2px solid #dcebf9; }
+            .nk-editor-count { font-size:12px; color:#64748b; margin-left:auto; }
+            .nk-editor-tools input { flex:1 1 220px; }
+            .nk-editor-list { max-height:min(44vh,420px); overflow:auto; border:1px solid #dce5ed; border-radius:7px; padding:5px 10px; }
+            .nk-editor-row { display:flex; gap:9px; align-items:center; padding:8px 0; border-bottom:1px solid #edf1f5; }
+            .nk-editor-row:last-child { border-bottom:0; }
+            .nk-editor-row textarea { width:100%; min-height:48px; flex:1; resize:vertical; line-height:1.4; }
+            .nk-editor-add, .nk-editor-delete, .nk-editor-copy, .nk-editor-cancel, .nk-editor-save { font:inherit; font-size:13px; font-weight:600; border:0; border-radius:6px; padding:9px 12px; cursor:pointer; }
+            .nk-editor-add { background:#1e5b91; color:#fff; }
+            .nk-editor-delete { background:#fee2e2; color:#b91c1c; flex-shrink:0; }
+            .nk-editor-copy { background:#e8f1fb; color:#1e5b91; margin-top:10px; }
+            .nk-editor-copy[hidden] { display:none !important; }
+            .nk-editor-note, .nk-editor-empty, .nk-editor-status { font-size:12px; line-height:1.5; margin:9px 0 0; color:#64748b; }
+            .nk-editor-status { color:#166534; }
+            .nk-editor-status:empty { display:none; }
+            .nk-editor-status[data-error="true"] { color:#b91c1c; }
+            .nk-editor-empty { padding:12px 5px; text-align:center; }
+            .nk-editor-footer { display:flex; justify-content:flex-end; gap:9px; border-top:1px solid #e8edf2; padding:12px 20px; }
+            .nk-editor-cancel { color:#334155; background:#e8edf2; }
+            .nk-editor-save { background:#176437; color:#fff; }
+            .nk-editor button:disabled { opacity:.55; cursor:not-allowed; }
+            @media (max-width:550px) { .nk-editor-body { padding:12px; } .nk-editor-row { gap:5px; } .nk-editor-delete { padding:8px; } .nk-editor-list { max-height:38vh; } }
         `;
         document.head.appendChild(style);
 
@@ -1565,6 +1530,361 @@ document.addEventListener('DOMContentLoaded', function () {
         } else {
             resetChoice();
         }
+
+        // Pengaturan master agenda tahunan: modal privat, tidak menyimpan jadwal.
+        const formJadwal = document.getElementById('formJadwal');
+        const tanggalPelaksanaan = formJadwal?.querySelector('input[name="tanggal"]');
+        const urlBaca = @json(route('admin.jadwal-pegawai.create'));
+        const urlSimpan = @json(route('admin.jadwal-pegawai.store'));
+        const tahunValid = n => Number.isInteger(n) && n >= 2000 && n <= 2100;
+        const tahunTanggal = () => {
+            const match = /^(\d{4})-/.exec(tanggalPelaksanaan?.value || '');
+            const n = match ? Number(match[1]) : Number(initialAgenda.tahun);
+            return tahunValid(n) ? n : new Date().getFullYear();
+        };
+        let tahunForm = Number(initialAgenda.tahun) || tahunTanggal();
+        let versiBacaForm = 0;
+
+        const barisLabel = element('div', 'nk-labelbar');
+        const kelola = element('button', 'nk-kelola');
+        kelola.type = 'button';
+        const petunjukAgenda = element('div', 'nk-agenda-hint');
+        petunjukAgenda.setAttribute('role', 'status');
+        petunjukAgenda.hidden = true;
+        if (oldLabel) {
+            oldLabel.before(barisLabel);
+            barisLabel.append(oldLabel, kelola);
+        } else {
+            combo.before(barisLabel);
+            barisLabel.append(kelola);
+        }
+        picked.after(petunjukAgenda);
+
+        function labelTahunForm() {
+            kelola.textContent = '✎ Kelola Agenda ' + tahunForm;
+        }
+        function pesanForm(text = '', error = false) {
+            petunjukAgenda.textContent = text;
+            petunjukAgenda.hidden = !text;
+            petunjukAgenda.dataset.error = String(error);
+        }
+
+        async function bacaAgenda(tahun) {
+            const url = new URL(urlBaca, window.location.href);
+            url.searchParams.set('aksi', 'agenda_tahunan');
+            url.searchParams.set('tahun', String(tahun));
+            const response = await fetch(url, {
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin',
+                cache: 'no-store'
+            });
+            const data = await response.json().catch(() => null);
+            if (!response.ok || !data?.success || !Array.isArray(data.agenda) || Number(data.tahun) !== tahun) {
+                throw new Error(data?.message || 'Agenda tahun ' + tahun + ' belum dapat dimuat.');
+            }
+            return data;
+        }
+
+        // Pertahankan nilai surat/jadwal yang sudah dipilih. Jika tidak ada
+        // pada agenda tahun baru, nilai lama menjadi isian manual (Lainnya).
+        function pakaiAgenda(list) {
+            const nilai = field.value;
+            const sedangManual = selected === OTHER;
+            const pencarian = search.value;
+            const terbuka = !menu.hidden;
+            choices = list.map(name => ({ value: name, label: name }));
+            choices.push({ value: OTHER, label: 'Lainnya' });
+
+            if (nilai.trim()) {
+                const cocok = choices.find(choice => choice.value !== OTHER && choice.value === nilai);
+                if (cocok) choose(cocok, false);
+                else {
+                    manualDraft = nilai;
+                    choose(choices[choices.length - 1], false);
+                }
+            } else if (sedangManual) {
+                choose(choices[choices.length - 1], false);
+            } else {
+                resetChoice();
+                search.value = pencarian;
+                if (terbuka) openMenu();
+            }
+        }
+
+        function infoAgenda(list) {
+            if (!list.length) {
+                pesanForm('Belum ada agenda tahun ' + tahunForm + '. Klik Kelola Agenda untuk menambahkan, atau pilih Lainnya.');
+            } else {
+                pesanForm('');
+            }
+        }
+
+        async function muatTahunForm(tahun, paksa = false) {
+            if (!tahunValid(tahun) || (tahun === tahunForm && !paksa)) return;
+            tahunForm = tahun;
+            labelTahunForm();
+            const versi = ++versiBacaForm;
+            pakaiAgenda([]);
+            pesanForm('Memuat agenda tahun ' + tahun + '...');
+            try {
+                const data = await bacaAgenda(tahun);
+                if (versi !== versiBacaForm) return;
+                pakaiAgenda(data.agenda);
+                infoAgenda(data.agenda);
+            } catch (error) {
+                if (versi !== versiBacaForm) return;
+                pesanForm(error.message + ' Kamu tetap dapat memilih Lainnya.', true);
+            }
+        }
+        tanggalPelaksanaan?.addEventListener('change', () => muatTahunForm(tahunTanggal()));
+        labelTahunForm();
+        if (!initialAgenda.success || tahunTanggal() !== tahunForm) {
+            muatTahunForm(tahunTanggal(), true);
+        } else {
+            infoAgenda(initialAgenda.agenda || []);
+        }
+
+        const dialog = element('dialog', 'nk-editor');
+        dialog.id = 'editorAgendaTahunan';
+        dialog.setAttribute('aria-labelledby', 'judulAgendaTahunan');
+        const kepala = element('div', 'nk-editor-head');
+        const judul = element('h3', '', 'Kelola Agenda Kegiatan');
+        judul.id = 'judulAgendaTahunan';
+        const tutup = element('button', 'nk-editor-close', '×');
+        tutup.type = 'button';
+        tutup.setAttribute('aria-label', 'Tutup pengaturan agenda');
+        kepala.append(judul, tutup);
+
+        const isi = element('div', 'nk-editor-body');
+        const tahunBar = element('div', 'nk-editor-year');
+        const labelTahun = element('label', '', 'Tahun');
+        labelTahun.htmlFor = 'pilihTahunAgenda';
+        const pilihTahun = element('select');
+        pilihTahun.id = 'pilihTahunAgenda';
+        for (let y = 2000; y <= 2100; y++) {
+            const opsi = element('option', '', String(y));
+            opsi.value = String(y);
+            pilihTahun.append(opsi);
+        }
+        const jumlah = element('span', 'nk-editor-count');
+        tahunBar.append(labelTahun, pilihTahun, jumlah);
+
+        const bar = element('div', 'nk-editor-tools');
+        const filter = element('input');
+        filter.type = 'search';
+        filter.placeholder = 'Cari kegiatan dalam daftar...';
+        filter.setAttribute('aria-label', 'Cari agenda');
+        const tambah = element('button', 'nk-editor-add', '+ Tambah Kegiatan');
+        tambah.type = 'button';
+        bar.append(filter, tambah);
+
+        const daftar = element('div', 'nk-editor-list');
+        const salin = element('button', 'nk-editor-copy', 'Salin agenda tahun sebelumnya');
+        salin.type = 'button';
+        const status = element('p', 'nk-editor-status');
+        status.setAttribute('role', 'status');
+        const catatan = element('p', 'nk-editor-note', 'Perubahan hanya berlaku pada pilihan agenda tahun ini. Surat dan jadwal yang sudah dibuat tetap sama.');
+        isi.append(tahunBar, bar, daftar, salin, status, catatan);
+
+        const footer = element('div', 'nk-editor-footer');
+        const batal = element('button', 'nk-editor-cancel', 'Batal');
+        batal.type = 'button';
+        const simpan = element('button', 'nk-editor-save', 'Simpan Agenda');
+        simpan.type = 'button';
+        footer.append(batal, simpan);
+        dialog.append(kepala, isi, footer);
+        document.body.append(dialog);
+
+        let tahunEditor = tahunForm;
+        let draft = [];
+        let terakhir = [];
+        let revision = '';
+        let sibuk = false;
+
+        const berubah = () => JSON.stringify(draft) !== JSON.stringify(terakhir);
+        function pesanModal(teks = '', error = false) {
+            status.textContent = teks;
+            status.dataset.error = String(error);
+        }
+        function aturTombol() {
+            pilihTahun.disabled = sibuk;
+            tambah.disabled = sibuk || !revision || draft.length >= 500;
+            filter.disabled = sibuk;
+            simpan.disabled = sibuk || !revision || !berubah();
+            salin.hidden = draft.length > 0 || tahunEditor <= 2000 || !revision;
+            salin.disabled = sibuk || !revision;
+            batal.disabled = sibuk;
+            tutup.disabled = sibuk;
+            daftar.querySelectorAll('textarea, button').forEach(node => { node.disabled = sibuk || !revision; });
+            jumlah.textContent = draft.length + ' kegiatan';
+        }
+
+        function renderAgenda(fokusIndex = null) {
+            daftar.replaceChildren();
+            const term = normalized(filter.value);
+            let ditemukan = 0;
+            draft.forEach((nama, i) => {
+                if (term && !normalized(nama).includes(term) && i !== fokusIndex) return;
+                ditemukan++;
+                const row = element('div', 'nk-editor-row');
+                const inputNama = element('textarea');
+                inputNama.value = nama;
+                inputNama.rows = 2;
+                inputNama.maxLength = 255;
+                inputNama.setAttribute('aria-label', 'Nama kegiatan ' + (i + 1));
+                inputNama.placeholder = 'Masukkan nama kegiatan...';
+                const hapus = element('button', 'nk-editor-delete', 'Hapus');
+                hapus.type = 'button';
+                hapus.setAttribute('aria-label', 'Hapus kegiatan ' + (i + 1));
+                inputNama.addEventListener('input', () => {
+                    draft[i] = inputNama.value;
+                    pesanModal('');
+                    aturTombol();
+                });
+                hapus.addEventListener('click', () => {
+                    draft.splice(i, 1);
+                    renderAgenda();
+                    pesanModal('Perubahan belum disimpan.');
+                });
+                row.append(inputNama, hapus);
+                daftar.append(row);
+                if (i === fokusIndex) requestAnimationFrame(() => {
+                    inputNama.focus();
+                    inputNama.scrollIntoView({ block: 'nearest' });
+                });
+            });
+            if (!ditemukan) {
+                daftar.append(element('p', 'nk-editor-empty', term
+                    ? 'Tidak ada kegiatan yang cocok.'
+                    : 'Belum ada agenda untuk tahun ini.'));
+            }
+            aturTombol();
+        }
+
+        async function muatEditor(tahun) {
+            tahunEditor = tahun;
+            pilihTahun.value = String(tahun);
+            draft = [];
+            terakhir = [];
+            revision = '';
+            sibuk = true;
+            filter.value = '';
+            renderAgenda();
+            pesanModal('Memuat agenda tahun ' + tahun + '...');
+            try {
+                const data = await bacaAgenda(tahun);
+                if (typeof data.revision !== 'string' || !data.revision) throw new Error('Versi agenda tidak tersedia.');
+                draft = data.agenda.slice();
+                terakhir = data.agenda.slice();
+                revision = data.revision;
+                pesanModal('');
+            } catch (error) {
+                pesanModal(error.message, true);
+            } finally {
+                sibuk = false;
+                renderAgenda();
+            }
+        }
+
+        function bolehTinggal() {
+            return !sibuk && (!berubah() || window.confirm('Perubahan agenda belum disimpan. Buang perubahan ini?'));
+        }
+        function tutupEditor() {
+            if (bolehTinggal()) {
+                dialog.close();
+                kelola.focus();
+            }
+        }
+        kelola.addEventListener('click', () => {
+            closeMenu();
+            dialog.showModal();
+            muatEditor(tahunForm);
+        });
+        tutup.addEventListener('click', tutupEditor);
+        batal.addEventListener('click', tutupEditor);
+        dialog.addEventListener('cancel', event => {
+            event.preventDefault();
+            tutupEditor();
+        });
+        pilihTahun.addEventListener('change', () => {
+            const baru = Number(pilihTahun.value);
+            if (!bolehTinggal()) {
+                pilihTahun.value = String(tahunEditor);
+                return;
+            }
+            if (tahunValid(baru)) muatEditor(baru);
+        });
+        filter.addEventListener('input', () => renderAgenda());
+        tambah.addEventListener('click', () => {
+            if (sibuk || !revision || draft.length >= 500) return;
+            draft.unshift('');
+            filter.value = '';
+            daftar.scrollTop = 0;
+            renderAgenda(0);
+            pesanModal('Isi nama kegiatan baru, lalu simpan agenda.');
+        });
+        salin.addEventListener('click', async () => {
+            if (sibuk || !revision || draft.length || tahunEditor <= 2000) return;
+            sibuk = true;
+            aturTombol();
+            pesanModal('Memuat agenda tahun ' + (tahunEditor - 1) + '...');
+            try {
+                const prev = await bacaAgenda(tahunEditor - 1);
+                draft = prev.agenda.slice();
+                pesanModal(draft.length ? 'Daftar disalin. Edit seperlunya, lalu simpan.' : 'Tahun sebelumnya belum memiliki agenda.');
+            } catch (error) {
+                pesanModal(error.message, true);
+            } finally {
+                sibuk = false;
+                renderAgenda();
+            }
+        });
+
+        simpan.addEventListener('click', async () => {
+            if (sibuk || !revision || !berubah()) return;
+            const daftarBaru = draft.map(nama => nama.trim());
+            if (daftarBaru.some(nama => !nama || nama.length > 255 || ['lainnya', '__lainnya__'].includes(normalized(nama)))) {
+                pesanModal('Isi semua nama kegiatan (maksimal 255 karakter) atau hapus baris kosong. Nama Lainnya tidak digunakan.', true);
+                return;
+            }
+            if (new Set(daftarBaru.map(normalized)).size !== daftarBaru.length) {
+                pesanModal('Ada nama kegiatan yang sama. Hapus salah satu sebelum menyimpan.', true);
+                return;
+            }
+            if (!daftarBaru.length && terakhir.length && !window.confirm('Kosongkan seluruh agenda tahun ' + tahunEditor + '? Jadwal dan surat lama tidak berubah.')) return;
+
+            sibuk = true;
+            aturTombol();
+            pesanModal('Menyimpan agenda...');
+            try {
+                const token = formJadwal?.querySelector('input[name="_token"]')?.value;
+                if (!token) throw new Error('Sesi form tidak tersedia. Muat ulang halaman.');
+                const respon = await fetch(urlSimpan, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ aksi: 'simpan_agenda_tahunan', tahun: tahunEditor, agenda: daftarBaru, revision })
+                });
+                const data = await respon.json().catch(() => null);
+                if (!respon.ok || !data?.success || !Array.isArray(data.agenda)) {
+                    throw new Error(data?.message || 'Agenda belum tersimpan. Coba lagi.');
+                }
+                draft = data.agenda.slice();
+                terakhir = data.agenda.slice();
+                revision = data.revision;
+                if (Number(data.tahun) === tahunForm) {
+                    ++versiBacaForm;
+                    pakaiAgenda(data.agenda);
+                    infoAgenda(data.agenda);
+                }
+                pesanModal(data.message || 'Agenda berhasil disimpan.');
+            } catch (error) {
+                pesanModal(error.message, true);
+            } finally {
+                sibuk = false;
+                renderAgenda();
+            }
+        });
     }
 
     if (document.readyState === 'loading') {

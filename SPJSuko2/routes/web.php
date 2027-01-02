@@ -371,6 +371,99 @@ Route::middleware(['auth:admin'])->group(function () {
     })->name('admin.manajemen-akun');
 
 
+    // UBAH USERNAME DAN/ATAU PASSWORD ADMIN DALAM SATU FORM.
+    Route::put('/admin/manajemen-akun', function (Request $request) {
+        $admin = Auth::guard('admin')->user();
+        abort_unless($admin && $admin->role === 'admin', 403);
+
+        $data = $request->validateWithBag('akun', [
+            'current_username' => ['bail', 'required', 'string', 'max:255'],
+            'current_password' => ['bail', 'required', 'string', 'current_password:admin'],
+            'username' => [
+                'bail', 'nullable', 'string', 'min:3', 'max:255',
+                \Illuminate\Validation\Rule::unique('users', 'email')->ignore($admin->getKey()),
+            ],
+            'password' => [
+                'bail', 'nullable', 'required_with:password_confirmation', 'string', 'min:8', 'max:72',
+                'confirmed', 'different:current_password',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    if (strlen($value) > 72 || str_contains($value, "\0")) {
+                        $fail('Password baru terlalu panjang dalam byte atau mengandung karakter yang tidak didukung.');
+                    }
+                },
+            ],
+            'password_confirmation' => ['nullable', 'required_with:password', 'string', 'max:72'],
+        ], [
+            'current_username.required' => 'Username lama wajib diisi.',
+            'current_password.required' => 'Masukkan password lama untuk konfirmasi.',
+            'current_password.current_password' => 'Password lama tidak sesuai.',
+            'username.min' => 'Username baru minimal 3 karakter.',
+            'username.max' => 'Username baru maksimal 255 karakter.',
+            'username.unique' => 'Username sudah digunakan akun lain.',
+            'password.required_with' => 'Isi password baru jika mengisi konfirmasi.',
+            'password.min' => 'Password baru minimal 8 karakter.',
+            'password.max' => 'Password baru maksimal 72 karakter.',
+            'password.confirmed' => 'Konfirmasi password baru tidak sama.',
+            'password.different' => 'Password baru harus berbeda dari password lama.',
+            'password_confirmation.required_with' => 'Isi konfirmasi password baru.',
+        ]);
+
+        // Simpan kedua perubahan secara atomik, verifikasi ulang akun dalam transaksi.
+        $akun = \Illuminate\Support\Facades\DB::transaction(function () use ($admin, $data) {
+            $akun = User::query()->whereKey($admin->getKey())->lockForUpdate()->firstOrFail();
+            abort_unless($akun->role === 'admin', 403);
+
+            if (!hash_equals((string) $akun->email, $data['current_username'])) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'current_username' => 'Username lama tidak sesuai. Muat ulang halaman.',
+                ])->errorBag('akun');
+            }
+            if (!Hash::check($data['current_password'], $akun->password)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'current_password' => 'Password lama tidak sesuai.',
+                ])->errorBag('akun');
+            }
+
+            $usernameBaru = $data['username'] ?? null;
+            $passwordBaru = $data['password'] ?? null;
+            $ubahUsername = is_string($usernameBaru) && $usernameBaru !== '' && $usernameBaru !== $akun->email;
+            $ubahPassword = is_string($passwordBaru) && $passwordBaru !== '';
+
+            if (!$ubahUsername && !$ubahPassword) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'username' => 'Isi username baru atau password baru yang berbeda dari sebelumnya.',
+                ])->errorBag('akun');
+            }
+
+            // Hapus tautan reset lama sebelum mengganti username.
+            \Illuminate\Support\Facades\Password::broker('users')->deleteToken($akun);
+            if ($ubahUsername) {
+                $akun->email = $usernameBaru;
+                $akun->username_changed_at = now();
+            }
+            if ($ubahPassword) {
+                // Hash eksplisit juga melindungi jika input menyerupai hash.
+                $akun->password = Hash::make($passwordBaru);
+                $akun->password_changed_at = now();
+            }
+            $akun->setRememberToken(\Illuminate\Support\Str::random(60));
+            $akun->save();
+
+            if ($ubahUsername) {
+                \Illuminate\Support\Facades\Password::broker('users')->deleteToken($akun);
+            }
+
+            return $akun;
+        });
+
+        Auth::guard('admin')->setUser($akun);
+        $request->session()->regenerate();
+
+        return redirect()->route('admin.manajemen-akun')
+            ->with('success', 'Pengaturan akun berhasil diperbarui.');
+    })->middleware('throttle:10,1')->name('admin.manajemen-akun.update');
+
+
     // UBAH PROFIL ADMIN
     Route::put('/admin/manajemen-akun/profil', function (Request $request) {
         $admin = Auth::guard('admin')->user();

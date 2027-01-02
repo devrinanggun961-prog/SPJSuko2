@@ -366,8 +366,7 @@
     <p>
         Dashboard ini digunakan untuk memantau pengelolaan
         dokumen Surat Pertanggungjawaban (SPJ), meliputi Surat Tugas,
-        Surat Perjalanan Dinas (SPD), Laporan Hasil Perjalanan Dinas,
-        dan Hasil PYD di Puskesmas Sukoharjo 2.
+        Surat Perjalanan Dinas (SPD), danLaporan Hasil Perjalanan Dinas di Puskesmas Sukoharjo 2.
     </p>
 
 </div>

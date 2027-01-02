@@ -512,7 +512,7 @@ body.sidebar-collapsed .main {
         @yield('content')
 
         <div class="footer">
-            © {{ date('Y') }} SPJ Puskesmas Sukoharjo 2
+            © {{ date('Y') }} Puskesmas Sukoharjo 2
         </div>
 
     </main>

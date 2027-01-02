@@ -493,7 +493,7 @@
         </div>
 
         <div class="left-footer">
-            © {{ date('Y') }} SI-JOKO 2 · Puskesmas Sukoharjo 2
+            © {{ date('Y') }} Puskesmas Sukoharjo 2
             · Kabupaten Wonosobo
         </div>
 
@@ -641,7 +641,7 @@
                    style="display:inline-block;margin-bottom:12px;color:#123b64;font-weight:600;text-decoration:underline;">
                     Kembali ke Portal Pegawai (tanpa login)
                 </a><br>
-                © {{ date('Y') }} SI-JOKO 2 · Puskesmas Sukoharjo 2<br>
+                © {{ date('Y') }} Puskesmas Sukoharjo 2<br>
                 Kabupaten Wonosobo
             </div>
 
